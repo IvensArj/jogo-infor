@@ -1,0 +1,35 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://ui/audio_settings/audio_settings.gd" id="1"]
+[node name="AudioSettings" type="CanvasLayer"]
+layer = 110
+script = ExtResource("1")
+[node name="Screen" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.03, 0.05, 0.96)
+[node name="Center" type="CenterContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+[node name="Panel" type="PanelContainer" parent="Screen/Center"]
+layout_mode = 2
+[node name="Margin" type="MarginContainer" parent="Screen/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
+[node name="Scroll" type="ScrollContainer" parent="Screen/Center/Panel/Margin"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+follow_focus = true
+[node name="Column" type="VBoxContainer" parent="Screen/Center/Panel/Margin/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+[node name="Title" type="Label" parent="Screen/Center/Panel/Margin/Scroll/Column"]
+layout_mode = 2
+text = "Áudio"
+horizontal_alignment = 1

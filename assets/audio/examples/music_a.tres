@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioCue" format=3 uid="uid://cmxdx6766wntu"]
+
+[ext_resource type="Script" uid="uid://cy6c1q20ffx42" path="res://systems/audio/audio_cue.gd" id="1"]
+[ext_resource type="AudioStream" uid="uid://lv4f1hoirlnc" path="res://assets/audio/examples/music_a.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+streams = Array[AudioStream]([ExtResource("2")])
+category = 0
+volume_db = -8.0
+minimum_interval = 0.04

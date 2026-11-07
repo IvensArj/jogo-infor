@@ -1,0 +1,11 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://systems/audio/scene_audio.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/audio/examples/music_a.tres" id="2"]
+[ext_resource type="Resource" path="res://assets/audio/examples/ambience.tres" id="3"]
+[node name="AudioLevel" type="Node2D"]
+[node name="Player" type="CharacterBody2D" parent="." groups=["Player"]]
+[node name="SceneAudio" type="Node" parent="."]
+script = ExtResource("1")
+music = ExtResource("2")
+ambience = ExtResource("3")
+fade_seconds = 0.0

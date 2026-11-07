@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PlayerAudioProfile" format=3]
+[ext_resource type="Script" path="res://systems/audio/player_audio_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/audio/examples/step.tres" id="step"]
+[ext_resource type="Resource" path="res://assets/audio/examples/jump.tres" id="jump"]
+[ext_resource type="Resource" path="res://assets/audio/examples/dash.tres" id="dash"]
+[ext_resource type="Resource" path="res://assets/audio/examples/mechanism.tres" id="mechanism"]
+[resource]
+script = ExtResource("1")
+footsteps = ExtResource("step")
+jump = ExtResource("jump")
+double_jump = ExtResource("jump")
+wall_jump = ExtResource("jump")
+dash = ExtResource("dash")
+landing = ExtResource("mechanism")
+step_distance = 52.0

@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/pickup.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/door.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/lever.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/npc.tscn" id="5"]
+[ext_resource type="Script" path="res://systems/dialogue/data/dialogue_line.gd" id="6_psv2j"]
+[ext_resource type="PackedScene" path="res://ui/dialogue/dialogue_ui.tscn" id="7"]
+[ext_resource type="Script" path="res://systems/dialogue/data/dialogue_data.gd" id="7_puya6"]
+
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera.tscn" id="ModularCamera"]
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera_shot_2d.tscn" id="FixedShot"]
+
+[ext_resource type="Resource" path="res://assets/audio/examples/step.tres" id="audio_step"]
+[ext_resource type="Resource" path="res://assets/audio/examples/jump.tres" id="audio_jump"]
+[ext_resource type="Resource" path="res://assets/audio/examples/dash.tres" id="audio_dash"]
+[ext_resource type="Resource" path="res://assets/audio/examples/pickup.tres" id="audio_pickup"]
+[ext_resource type="Resource" path="res://assets/audio/examples/mechanism.tres" id="audio_mechanism"]
+[ext_resource type="Resource" path="res://assets/audio/examples/denied.tres" id="audio_denied"]
+[ext_resource type="Resource" path="res://assets/audio/examples/ui.tres" id="audio_ui"]
+[ext_resource type="Resource" path="res://assets/audio/examples/music_a.tres" id="audio_music_a"]
+[ext_resource type="Resource" path="res://assets/audio/examples/music_b.tres" id="audio_music_b"]
+[ext_resource type="Resource" path="res://assets/audio/examples/ambience.tres" id="audio_ambience"]
+[ext_resource type="Resource" path="res://assets/audio/examples/player.tres" id="audio_player"]
+[ext_resource type="Script" path="res://scenes/levels/audio_demo.gd" id="audio_demo"]
+[ext_resource type="PackedScene" path="res://systems/audio/scene_audio.tscn" id="scene_audio"]
+[ext_resource type="PackedScene" path="res://systems/audio/audio_emitter_2d.tscn" id="emitter"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="pause"]
+
+[sub_resource type="RectangleShape2D" id="Floor"]
+size = Vector2(1600, 40)
+
+[sub_resource type="Resource" id="Resource_psv2j"]
+script = ExtResource("6_psv2j")
+speaker = "Xibata"
+text = "OI"
+metadata/_custom_type_script = "uid://coueymhloxmji"
+
+[sub_resource type="Resource" id="Resource_elfpf"]
+script = ExtResource("7_puya6")
+lines = Array[ExtResource("6_psv2j")]([SubResource("Resource_psv2j")])
+metadata/_custom_type_script = "uid://dxyq65temt6o0"
+
+[node name="AudioDemo" type="Node2D"]
+script = ExtResource("audio_demo")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector2(100, 350)
+
+[node name="Visual" parent="Player" index="6"]
+color = Color(0.3, 0.75, 1, 1)
+polygon = PackedVector2Array(-16, -30, 16, -30, 16, 14, -16, 14)
+
+[node name="Camera2D" parent="." node_paths=PackedStringArray("default_shot") instance=ExtResource("ModularCamera")]
+position = Vector2(500, 220)
+default_shot = NodePath("../FixedShot")
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(500, 420)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("Floor")
+
+[node name="Visual" type="Polygon2D" parent="Floor"]
+color = Color(0.2, 0.3, 0.4, 1)
+polygon = PackedVector2Array(-800, -20, 800, -20, 800, 20, -800, 20)
+
+[node name="Key" parent="." instance=ExtResource("2")]
+pickup_sound = ExtResource("audio_pickup")
+spatial_audio = true
+position = Vector2(200, 370)
+object_id = "audio_demo/key"
+collect_on_touch = true
+interaction_name = "Chave"
+
+[node name="KeyDoor" parent="." node_paths=PackedStringArray("required_key") instance=ExtResource("3")]
+open_sound = ExtResource("audio_mechanism")
+close_sound = ExtResource("audio_mechanism")
+denied_sound = ExtResource("audio_denied")
+spatial_audio = true
+position = Vector2(340, 370)
+object_id = "audio_demo/key_door"
+required_key = NodePath("../Key")
+locked_message = ""
+interaction_name = "Portão"
+show_when_locked = false
+
+[node name="ToggleLever" parent="." instance=ExtResource("4")]
+activation_sound = ExtResource("audio_mechanism")
+deactivation_sound = ExtResource("audio_mechanism")
+spatial_audio = true
+position = Vector2(460, 370)
+object_id = "audio_demo/toggle"
+lever_mode = 1
+
+[node name="ControlledDoor" parent="." node_paths=PackedStringArray("controlling_lever") instance=ExtResource("3")]
+open_sound = ExtResource("audio_mechanism")
+close_sound = ExtResource("audio_mechanism")
+spatial_audio = true
+position = Vector2(580, 370)
+object_id = "audio_demo/controlled_door"
+controlling_lever = NodePath("../ToggleLever")
+
+[node name="OnceLever" parent="." instance=ExtResource("4")]
+activation_sound = ExtResource("audio_mechanism")
+spatial_audio = true
+position = Vector2(690, 370)
+object_id = "audio_demo/once"
+
+[node name="NPC" parent="." instance=ExtResource("5")]
+position = Vector2(820, 370)
+dialogue = SubResource("Resource_elfpf")
+
+[node name="DialogueUI" parent="." instance=ExtResource("7")]
+
+[node name="Instructions" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 60.0
+offset_right = 60.0
+offset_bottom = 60.0
+text = "LABORATÓRIO DE ÁUDIO — tons sintéticos provisórios
+A/D: andar | Espaço: pular | Shift: dash | E: interagir | Esc: pausa/volume
+1/2: trocar música | 0: silêncio | R: reiniciar objetos | Ambiente localizado em laranja."
+
+[node name="FixedShot" parent="." instance=ExtResource("FixedShot")]
+position = Vector2(500, 220)
+mode = 1
+
+[node name="SceneAudio" parent="." instance=ExtResource("scene_audio")]
+music = ExtResource("audio_music_a")
+ambience = ExtResource("audio_ambience")
+[node name="LocalAmbience" parent="." instance=ExtResource("emitter")]
+position = Vector2(950, 350)
+cue = ExtResource("audio_ambience")
+max_distance = 500.0
+[node name="Visual" type="Polygon2D" parent="LocalAmbience"]
+polygon = PackedVector2Array(-12, -20, 12, -20, 12, 20, -12, 20)
+color = Color(1, 0.6, 0.2, 1)
+[node name="PauseMenu" parent="." instance=ExtResource("pause")]
