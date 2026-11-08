@@ -1,5 +1,7 @@
 # 🎮 Consciência Negra | O Jogo
 
+Guia atual: [estrutura e validação](docs/estrutura-atual.md). Execute todas as suítes com `./scripts/validate.ps1 -Godot 'C:/caminho/para/Godot.exe'` no PowerShell.
+
 **Uma jornada de conhecimento, cultura e representatividade.**
 
 ![Status](https://img.shields.io/badge/Status-Em%20desenvolvimento-yellow)
@@ -34,6 +36,7 @@ A história, os personagens, os objetivos e as fases serão definidos e aprimora
 - **Sistema de salvamento:** persistência de dados utilizando JSON.
 - **Menu principal:** interface de entrada e navegação.
 - **Menu de pausa:** possibilidade de interromper e retomar a partida.
+- **Áudio configurável:** trilhas, efeitos e ambientes pelo Inspector, com volumes independentes nos menus.
 
 O funcionamento, os testes e as limitações do sistema estão na [documentação de salvamento e restauração](docs/salvamento.md).
 
@@ -51,7 +54,10 @@ O funcionamento, os testes e as limitações do sistema estão na [documentaçã
 | `docs/` | Guias de desenvolvimento e funcionamento dos sistemas. |
 
 Comece pelo [guia de organização e construção de fases](docs/organizacao.md).
+Para adicionar trilhas, efeitos e ambientes pelo Inspector, consulte o [guia de áudio](docs/audio.md).
 Para criar puzzles pelo Inspector, consulte o [guia de interações](docs/interacoes.md).
+Para montar coletáveis, portas, alavancas e NPCs com o mesmo fluxo, consulte
+[montagem de interações](docs/montagem-interacoes.md).
 Para testar teclado, gamepads e o HUD touch no PC, consulte [controles multiplataforma](docs/controles-multiplataforma.md).
 
 ### 🚧 Em desenvolvimento
@@ -62,7 +68,7 @@ As próximas funcionalidades serão definidas de acordo com o planejamento da eq
 - Integração de diálogos e narrativa.
 - Criação de personagens e animações.
 - Implementação de elementos históricos e culturais.
-- Adição de efeitos sonoros e trilha musical.
+- Seleção dos efeitos sonoros e da trilha musical definitiva.
 - Aprimoramento da interface e da experiência do jogador.
 
 ---
@@ -204,3 +210,15 @@ Este README será atualizado conforme novas funcionalidades forem implementadas.
   <br>
   <em>Um jogo para explorar, aprender e valorizar histórias.</em>
 </p>
+
+## Câmera modular
+
+Para montar cômodos na mesma fase e cutscenes com AnimationPlayer, consulte [câmera modular](docs/camera-modular.md). A demonstração `scenes/levels/camera_demo.tscn` também está no seletor temporário de cenas.
+
+Controles de objetos e plataformas: [agarrar, arrastar e descer](docs/agarrar-e-descer.md).
+
+### Objetos arrastáveis e atravessáveis
+
+Segure **F / RT / R2** (ou **Agarrar** no touch) e use esquerda/direita para mover objetos. Há caixas leves, blocos pesados, trilhos e o **bloco-plataforma atravessável**: passe pelos lados, pule por baixo para subir e use **Baixo + Pulo** para descer. Baixo sozinho continua agachando.
+
+Experimente pelo seletor de cenas do menu, em **Agarrar e descer de plataformas**, ou execute `scenes/levels/grab_demo.tscn` com F6. Veja [configuração e limitações](docs/agarrar-e-descer.md). O arrasto funciona em piso plano estático; posições reiniciam ao carregar a fase.
