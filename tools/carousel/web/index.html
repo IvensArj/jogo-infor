@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carrossel de imagens</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <header><div><span class="eyebrow">SEU CARROSSEL</span><h1>Suas fotos, do seu jeito.</h1><p>Adicione imagens de qualquer tamanho. As setas cuidam do resto.</p></div><label class="primary" for="files">＋ Adicionar imagens</label></header>
+  <input id="files" type="file" accept="image/*" multiple hidden>
+  <image-carousel height="360" gap="20" fit="contain"></image-carousel>
+  <section class="settings" aria-label="Configuração do carrossel">
+    <label>Altura <div><input id="height" type="range" min="160" max="600" step="10" value="360"><output id="height-value">360 px</output></div></label>
+    <label>Espaço <div><input id="gap" type="range" min="0" max="48" step="2" value="20"><output id="gap-value">20 px</output></div></label>
+    <label>Enquadramento<select id="fit"><option value="contain">Imagem inteira · proporção original</option><option value="cover">Preencher · cartões iguais</option></select></label>
+  </section>
+  <details><summary>Gerenciar imagens <span id="total"></span></summary><p class="small">Arraste arquivos para a área das fotos ou adicione pelos links abaixo. Use as setas da lista para reorganizar.</p><div class="url-row"><textarea id="urls" placeholder="Cole links de imagens, um por linha" aria-label="Links das imagens"></textarea><button id="add-url">Adicionar links</button></div><ol id="images-list"></ol><button id="clear" class="subtle">Remover todas</button></details>
+  <p id="message" role="status" class="small"></p><footer>Fotos iniciais de exemplo · Unsplash. As imagens adicionadas ficam neste navegador.</footer>
+</main>
+<script src="carousel.js"></script><script src="app.js"></script>
+</html>
