@@ -1,0 +1,129 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera.tscn" id="camera"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/light_block.tscn" id="light"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/heavy_block.tscn" id="heavy"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/rail_block.tscn" id="rail"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://ui/development_scene_browser/return_toolbar.tscn" id="return"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/platform_block.tscn" id="passable"]
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(2200, 48)
+[sub_resource type="RectangleShape2D" id="platform"]
+size = Vector2(240, 12)
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(32, 80)
+[sub_resource type="RectangleShape2D" id="ledge"]
+size = Vector2(260, 32)
+
+[node name="GrabDemo" type="Node2D"]
+
+[node name="Background" type="Polygon2D" parent="."]
+z_index = -10
+polygon = PackedVector2Array(-1200, -1000, 3500, -1000, 3500, 1700, -1200, 1700)
+color = Color(0.055, 0.08, 0.12, 1)
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector2(150, 404)
+recovery_bounds = Rect2(-1500, -1500, 4500, 3000)
+
+[node name="Camera" parent="." node_paths=PackedStringArray("target") instance=ExtResource("camera")]
+target = NodePath("../Player")
+limit_left = 0
+limit_top = 0
+limit_right = 2200
+limit_bottom = 720
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(1100, 444)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("floor")
+[node name="Visual" type="Polygon2D" parent="Floor"]
+polygon = PackedVector2Array(-1100, -24, 1100, -24, 1100, 24, -1100, 24)
+color = Color(0.19, 0.26, 0.32, 1)
+
+[node name="Light" parent="." instance=ExtResource("light")]
+position = Vector2(230, 420)
+[node name="Heavy" parent="." instance=ExtResource("heavy")]
+position = Vector2(470, 420)
+[node name="Rail" parent="." instance=ExtResource("rail")]
+position = Vector2(760, 420)
+
+[node name="Wall" type="StaticBody2D" parent="."]
+position = Vector2(940, 380)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Wall"]
+shape = SubResource("wall")
+[node name="Visual" type="Polygon2D" parent="Wall"]
+polygon = PackedVector2Array(-16, -40, 16, -40, 16, 40, -16, 40)
+color = Color(0.7, 0.28, 0.32, 1)
+
+[node name="UpperPlatform" type="StaticBody2D" parent="."]
+collision_layer = 16
+position = Vector2(1150, 346)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="UpperPlatform"]
+shape = SubResource("platform")
+one_way_collision = true
+[node name="Visual" type="Polygon2D" parent="UpperPlatform"]
+polygon = PackedVector2Array(-120, -6, 120, -6, 120, 6, -120, 6)
+color = Color(0.36, 0.75, 0.85, 1)
+
+[node name="TopPlatform" type="StaticBody2D" parent="."]
+collision_layer = 16
+position = Vector2(1150, 266)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TopPlatform"]
+shape = SubResource("platform")
+one_way_collision = true
+[node name="Visual" type="Polygon2D" parent="TopPlatform"]
+polygon = PackedVector2Array(-120, -6, 120, -6, 120, 6, -120, 6)
+color = Color(0.36, 0.75, 0.85, 1)
+
+[node name="Ledge" type="StaticBody2D" parent="."]
+position = Vector2(1530, 336)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ledge"]
+shape = SubResource("ledge")
+[node name="Visual" type="Polygon2D" parent="Ledge"]
+polygon = PackedVector2Array(-130, -16, 130, -16, 130, 16, -130, 16)
+color = Color(0.19, 0.26, 0.32, 1)
+[node name="EdgeBox" parent="." instance=ExtResource("light")]
+position = Vector2(1500, 320)
+
+[node name="LightLabel" type="Label" parent="."]
+position = Vector2(180, 255)
+text = "CAIXA LEVE\nEmpurre e puxe"
+[node name="HeavyLabel" type="Label" parent="."]
+position = Vector2(415, 255)
+text = "BLOCO PESADO\nMais lento"
+[node name="RailLabel" type="Label" parent="."]
+position = Vector2(690, 255)
+text = "TRILHO\nCurso limitado"
+[node name="PlatformLabel" type="Label" parent="."]
+position = Vector2(1030, 165)
+text = "PLATAFORMAS\nBaixo + Pulo para descer"
+[node name="EdgeLabel" type="Label" parent="."]
+position = Vector2(1410, 220)
+text = "BORDA\nO arrasto para antes do fim"
+
+[node name="Instructions" type="CanvasLayer" parent="."]
+[node name="Panel" type="PanelContainer" parent="Instructions"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 620.0
+offset_bottom = 110.0
+[node name="Margin" type="MarginContainer" parent="Instructions/Panel"]
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 10
+[node name="Text" type="Label" parent="Instructions/Panel/Margin"]
+text = "AGARRAR E ARRASTAR\nSegure Agarrar (F / RT / R2) e use esquerda ou direita.\nPulo solta o objeto. Baixo + Pulo desce uma plataforma."
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause")]
+main_menu_path = "res://ui/main_menu/main_menu.tscn"
+[node name="ReturnToolbar" parent="." instance=ExtResource("return")]
+
+[node name="PassableBlock" parent="." instance=ExtResource("passable")]
+position = Vector2(1850, 420)
+[node name="PassableLabel" type="Label" parent="."]
+position = Vector2(1730, 255)
+text = "BLOCO ATRAVESSÁVEL\nPasse pelos lados, suba e desça.\nSegure F ao lado para arrastar."

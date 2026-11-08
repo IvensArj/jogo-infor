@@ -4,6 +4,12 @@
 [ext_resource type="Script" uid="uid://imo1ex4wvi5s" path="res://systems/interaction/interactor.gd" id="2_b0kkn"]
 [ext_resource type="PackedScene" uid="uid://bplydw35aboeo" path="res://ui/interaction_prompt/interaction_prompt.tscn" id="3_e4p34"]
 
+[ext_resource type="Script" path="res://gameplay/player/gameplay_control_locks.gd" id="ControlLocks"]
+[ext_resource type="Script" path="res://gameplay/player/grab_controller.gd" id="grab"]
+[ext_resource type="Script" path="res://gameplay/player/drop_through_controller.gd" id="drop"]
+[ext_resource type="Script" path="res://systems/audio/player_audio.gd" id="audio"]
+[ext_resource type="Resource" path="res://systems/audio/profiles/player_default.tres" id="audio_profile"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cyt5c"]
 size = Vector2(20, 28.23529)
 
@@ -11,6 +17,7 @@ size = Vector2(20, 28.23529)
 radius = 55.0
 
 [node name="Player" type="CharacterBody2D" unique_id=1477927824 groups=["Player"]]
+collision_mask = 49
 z_index = 1
 position = Vector2(552, 416)
 script = ExtResource("1_merdl")
@@ -30,3 +37,23 @@ position = Vector2(0, -8)
 shape = SubResource("CircleShape2D_7x1jh")
 
 [node name="InteractionPrompt" parent="." unique_id=2110142043 instance=ExtResource("3_e4p34")]
+
+[node name="ControlLocks" type="Node" parent="."]
+script = ExtResource("ControlLocks")
+
+[node name="GrabController" type="Node" parent="."]
+script = ExtResource("grab")
+
+[node name="DropThroughController" type="Node" parent="."]
+script = ExtResource("drop")
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("audio")
+profile = ExtResource("audio_profile")
+
+[node name="AudioListener2D" type="AudioListener2D" parent="."]
+current = true
+
+[node name="Visual" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-16, -31, 16, -31, 16, 15, -16, 15)
+color = Color(0.2, 0.75, 1, 1)

@@ -1,6 +1,11 @@
 
 extends CharacterBody2D
 
+signal camera_reposition_requested
+signal audio_action(action: StringName)
+signal audio_moved(distance: float, can_step: bool, delta: float)
+var _suppress_landing_audio: bool = true
+
 # ==========================================
 # CONFIGURAÇÕES
 # ==========================================
@@ -46,6 +51,8 @@ extends CharacterBody2D
 # ==========================================
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var grab_controller: GrabController = $GrabController
+@onready var drop_controller: DropThroughController = $DropThroughController
 
 
 # ==========================================
@@ -87,12 +94,27 @@ var standing_position: Vector2
 var crouching_position: Vector2
 var headroom_position: Vector2
 
+@export_group("Retorno seguro")
+## Limites relativos à entrada da fase. Ajuste para fases maiores.
+@export var recovery_bounds: Rect2 = Rect2(-4096, -4096, 8192, 5296)
+## Opcional: ponto independente da posição editada do personagem.
+@export var spawn_point: Marker2D
+var safe_spawn: Vector2
+
 
 # ==========================================
 # INICIALIZAÇÃO
 # ==========================================
 
 func _ready() -> void:
+	safe_spawn = spawn_point.global_position if is_instance_valid(spawn_point) else global_position
+	global_position = safe_spawn
+	var locks := get_node_or_null("ControlLocks") as GameplayControlLocks
+	if locks == null:
+		locks = GameplayControlLocks.new()
+		locks.name = "ControlLocks"
+		add_child(locks)
+	locks.changed.connect(_on_control_lock_changed)
 	air_jumps_left = maxi(max_jumps - 1, 0)
 
 	# Ajuda a preservar contato com pisos.
@@ -106,6 +128,8 @@ func _ready() -> void:
 
 
 func _on_dialogue_started() -> void:
+	if is_instance_valid(grab_controller):
+		grab_controller.release(&"controls_blocked", true)
 	# Descarta comandos pendentes sem interromper a queda ou a subida.
 	jump_buffer_timer = 0.0
 	wall_jump_lock = 0.0
@@ -117,27 +141,40 @@ func _on_dialogue_started() -> void:
 # ==========================================
 
 func _physics_process(delta: float) -> void:
-	var controls_blocked := DialogueManager.blocks_interaction()
+	if not recovery_bounds.has_point(global_position - safe_spawn):
+		restore_safe_position()
+		return
+	if drop_controller.update(delta):
+		return
+	var controls_blocked := DialogueManager.blocks_interaction() or GameplayContext.controls_blocked(self) or SaveManager.is_loading()
 	var direction := 0.0 if controls_blocked else Input.get_axis(
 		"move_left",
 		"move_right"
 	)
 
-	var grounded_before := is_on_floor()
+	grab_controller.update_input(controls_blocked)
+	var dropped := drop_controller.try_drop(controls_blocked)
+	var grounded_before := is_on_floor() and not drop_controller.is_active()
 
 	# 1. Recursos e entradas
 	_update_timers(delta, grounded_before)
 	_update_crouch(grounded_before, controls_blocked)
-	if controls_blocked:
+	if controls_blocked or dropped or drop_controller.is_active():
 		jump_buffer_timer = 0.0
 	else:
 		_update_jump_buffer(delta)
 
 	# 2. Dash tem prioridade sobre o movimento comum
-	if not controls_blocked and not is_dashing:
+	if not controls_blocked and not is_dashing and not is_grabbing() and not drop_controller.is_active():
 		_try_start_dash(direction)
 
-	if is_dashing:
+	var previous_position := global_position
+	var pair_moved := false
+	if is_grabbing():
+		pair_moved = grab_controller.move_pair(direction, delta)
+	if pair_moved:
+		pass
+	elif is_dashing:
 		_update_dash(delta, grounded_before)
 
 	else:
@@ -162,7 +199,9 @@ func _physics_process(delta: float) -> void:
 		)
 
 	# 5. Uma única resolução física por quadro
-	move_and_slide()
+	if not pair_moved:
+		move_and_slide()
+	audio_moved.emit(global_position.x - previous_position.x, grounded_before and is_on_floor() and not is_dashing and not controls_blocked, delta)
 
 	# 6. Colisão durante o dash
 	if is_dashing and is_on_wall():
@@ -174,6 +213,9 @@ func _physics_process(delta: float) -> void:
 	# 7. Restaura recursos ao aterrissar
 	if not grounded_before and is_on_floor():
 		_reset_on_landing()
+		if not _suppress_landing_audio:
+			audio_action.emit(&"landing")
+	_suppress_landing_audio = false
 
 
 # ==========================================
@@ -339,6 +381,7 @@ func _try_jump(grounded: bool) -> bool:
 		grounded or coyote_timer > 0.0
 	):
 		_perform_jump()
+		audio_action.emit(&"jump")
 		return true
 
 	var wall_side := _get_wall_side()
@@ -360,6 +403,7 @@ func _try_jump(grounded: bool) -> bool:
 
 		# Registra qual lado forneceu o salto.
 		last_wall_jump_side = wall_side
+		audio_action.emit(&"wall_jump")
 
 		wall_jump_lock = wall_jump_lock_time
 
@@ -372,6 +416,7 @@ func _try_jump(grounded: bool) -> bool:
 		air_jumps_left -= 1
 
 		_perform_jump()
+		audio_action.emit(&"double_jump")
 		return true
 
 	return false
@@ -471,6 +516,7 @@ func _try_start_dash(direction: float) -> void:
 		return
 
 	is_dashing = true
+	audio_action.emit(&"dash")
 	velocity.y = 0.0
 
 	dash_direction = (
@@ -541,6 +587,9 @@ func _setup_crouch() -> void:
 		collision_shape.shape.duplicate()
 		as RectangleShape2D
 	)
+	# Incorpora a escala editada à geometria usada também pelas consultas.
+	standing_shape.size *= collision_shape.scale.abs()
+	collision_shape.scale = Vector2.ONE
 
 	crouching_shape = (
 		standing_shape.duplicate()
@@ -603,7 +652,9 @@ func _can_stand() -> bool:
 	)
 
 	query.collision_mask = collision_mask
-	query.exclude = [get_rid()]
+	var excluded: Array[RID] = [get_rid()]
+	excluded.append_array(drop_controller.exclusions())
+	query.exclude = excluded
 
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
@@ -616,6 +667,28 @@ func _can_stand() -> bool:
 	)
 
 	return hits.is_empty()
+
+
+func get_save_position() -> Vector2:
+	# A demo preserva progresso, mas sempre retorna à entrada segura.
+	return safe_spawn
+
+
+func restore_safe_position() -> void:
+	grab_controller.release(&"recovery", true)
+	_suppress_landing_audio = true
+	global_position = safe_spawn
+	drop_controller.clear()
+	is_dashing = false
+	dash_timer = 0.0
+	dash_cooldown_timer = 0.0
+	wall_jump_lock = 0.0
+	jump_buffer_timer = 0.0
+	_set_crouching(false)
+	velocity = Vector2.ZERO
+	_reset_on_landing()
+	reset_physics_interpolation()
+	camera_reposition_requested.emit()
 
 
 func _set_crouching(enabled: bool) -> void:
@@ -633,6 +706,8 @@ func _set_crouching(enabled: bool) -> void:
 
 
 func _update_crouch(grounded: bool, controls_blocked: bool = false) -> void:
+	if drop_controller.is_active():
+		return
 	var holding_crouch := (
 		not controls_blocked and Input.is_action_pressed("crouch")
 	)
@@ -655,3 +730,12 @@ func _update_crouch(grounded: bool, controls_blocked: bool = false) -> void:
 	# Levanta automaticamente quando há espaço.
 	if _can_stand():
 		_set_crouching(false)
+
+
+func _on_control_lock_changed(blocked: bool) -> void:
+	if blocked:
+		_on_dialogue_started()
+
+
+func is_grabbing() -> bool:
+	return is_instance_valid(grab_controller) and GameplayContext.is_live(grab_controller.target)
