@@ -9,31 +9,32 @@ extends Control
 @onready var exit_button: Button = $CenterContainer/VBoxContainer/ExitButton
 
 var menu_buttons: Array[Button] = []
+var _busy := false
+@onready var status_label: Label = $CenterContainer/VBoxContainer/StatusLabel
 
 
 func _ready() -> void:
 	get_tree().paused = false
+	SaveManager.save_failed.connect(_on_load_failed)
+	SaveManager.transition_finished.connect(_on_transition_finished)
 
 	# Conecta os botões.
 	new_game_button.pressed.connect(_on_new_game)
 	continue_button.pressed.connect(_on_continue)
 	exit_button.pressed.connect(_on_exit)
+	$CenterContainer/VBoxContainer/AudioButton.pressed.connect($AudioSettings.open)
 
 	# Verifica a existência de um save.
 	continue_button.disabled = not SaveManager.has_save()
 
-	menu_buttons = [
-		new_game_button,
-		continue_button,
-		exit_button
-	]
+	# Inclui botões opcionais sem depender do seletor temporário.
+	for child in $CenterContainer/VBoxContainer.get_children():
+		if child is Button:
+			menu_buttons.append(child)
 
 	# Esconder antes de calcular vizinhos mantém navegação circular no mobile.
 	exit_button.visible = not OS.has_feature("mobile")
 	_setup_navigation()
-	for button in menu_buttons:
-		button.custom_minimum_size = Vector2(240, 52)
-	$CenterContainer/VBoxContainer.add_theme_constant_override("separation", 12)
 
 	# Aplica o foco depois que a interface estiver pronta.
 	_focus_first_button.call_deferred()
@@ -91,17 +92,41 @@ func _focus_first_button() -> void:
 
 
 func _on_new_game() -> void:
-	if first_level_path.is_empty():
-		push_error("Configure a fase inicial no Inspector.")
+	if _busy:
 		return
-
+	if first_level_path.is_empty():
+		_on_load_failed("A fase inicial não está configurada.")
+		return
+	_set_busy(true)
 	if not SaveManager.new_game(first_level_path):
-		push_error("Não foi possível iniciar uma nova partida.")
+		_on_load_failed("Não foi possível iniciar a partida. Tente novamente.")
 
 
 func _on_continue() -> void:
+	if _busy:
+		return
+	_set_busy(true)
 	if not SaveManager.continue_game():
-		push_error("Não foi possível carregar o save.")
+		_on_load_failed("Não foi possível carregar. Tente novamente ou inicie uma partida.")
+
+
+func _set_busy(value: bool) -> void:
+	_busy = value
+	for button in menu_buttons:
+		button.disabled = value or (button == continue_button and not SaveManager.has_save())
+	status_label.text = "Carregando…" if value else ""
+	_setup_navigation()
+
+
+func _on_load_failed(_message: String) -> void:
+	_set_busy(false)
+	status_label.text = "Não foi possível carregar a partida. Tente novamente ou escolha Novo jogo."
+	_focus_first_button.call_deferred()
+
+
+func _on_transition_finished(success: bool) -> void:
+	if not success:
+		_on_load_failed("")
 
 
 func _on_exit() -> void:

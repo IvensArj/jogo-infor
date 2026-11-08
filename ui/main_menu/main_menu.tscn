@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" uid="uid://gab71pkkqexk" path="res://ui/main_menu/main_menu.gd" id="1_a7oru"]
 
+[ext_resource type="PackedScene" path="res://ui/development_scene_browser/development_scene_browser.tscn" id="temporary_browser"]
+[ext_resource type="PackedScene" path="res://ui/audio_settings/audio_settings.tscn" id="audio_settings"]
+[ext_resource type="Script" path="res://systems/audio/interface_audio.gd" id="interface_audio"]
+[ext_resource type="PackedScene" path="res://systems/audio/scene_audio.tscn" id="scene_audio"]
+
 [node name="MainMenu" type="Control" unique_id=650429481]
 layout_mode = 3
 anchors_preset = 15
@@ -21,6 +26,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=201140900]
+theme_override_constants/separation = 12
 layout_mode = 2
 
 [node name="GameTitle" type="Label" parent="CenterContainer/VBoxContainer" unique_id=198436326]
@@ -28,13 +34,38 @@ layout_mode = 2
 text = "NOME DO JOGO"
 
 [node name="NewGameButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1381119535]
+custom_minimum_size = Vector2(240, 52)
 layout_mode = 2
 text = "NOVO JOGO"
 
 [node name="ContinueButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=203650456]
+custom_minimum_size = Vector2(240, 52)
 layout_mode = 2
 text = "CONTINUAR"
 
 [node name="ExitButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=910985151]
+custom_minimum_size = Vector2(240, 52)
 layout_mode = 2
 text = "SAIR"
+
+[node name="AudioButton" type="Button" parent="CenterContainer/VBoxContainer"]
+custom_minimum_size = Vector2(240, 52)
+layout_mode = 2
+text = "ÁUDIO"
+
+; TEMPORÁRIO: remover esta instância e o ext_resource temporary_browser.
+[node name="DevelopmentSceneBrowser" parent="CenterContainer/VBoxContainer" instance=ExtResource("temporary_browser")]
+layout_mode = 2
+
+[node name="AudioSettings" parent="." instance=ExtResource("audio_settings")]
+
+[node name="InterfaceAudio" type="Node" parent="."]
+script = ExtResource("interface_audio")
+
+[node name="SceneAudio" parent="." instance=ExtResource("scene_audio")]
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(260, 0)
+autowrap_mode = 2
+horizontal_alignment = 1

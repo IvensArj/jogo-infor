@@ -25,6 +25,13 @@ signal availability_changed
 @export_group("Indicador")
 @export var prompt_offset: Vector2 = Vector2(0, -40)
 
+@export_group("Áudio")
+@export var interaction_sound: AudioCue
+@export var denied_sound: AudioCue
+@export var spatial_audio: bool = false
+@export_range(1, 10000, 1) var audio_max_distance: float = 1200.0
+var _last_denied_audio: int = -1000
+
 @onready var prompt_anchor: Marker2D = get_node_or_null(
 	"PromptAnchor"
 ) as Marker2D
@@ -38,8 +45,28 @@ var _blocked_reason: String = ""
 
 
 func _ready() -> void:
+	interacted.connect(_on_audio_interacted)
+	interaction_denied.connect(_on_audio_denied)
 	if not GameState.progress_changed.is_connected(invalidate_requirements):
 		GameState.progress_changed.connect(invalidate_requirements)
+
+
+func _on_audio_interacted(_actor: Node2D) -> void:
+	play_audio(interaction_sound)
+
+
+func _on_audio_denied(_actor: Node2D, _reason: String) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_denied_audio >= 180:
+		_last_denied_audio = now
+		play_audio(denied_sound)
+
+
+func play_audio(cue: AudioCue) -> void:
+	if spatial_audio:
+		AudioManager.play_sound_at(cue, global_position, audio_max_distance)
+	else:
+		AudioManager.play_sound(cue)
 
 
 func invalidate_requirements() -> void:
@@ -54,7 +81,7 @@ static func is_live(node: Variant) -> bool:
 
 func is_available(interactor: Node2D) -> bool:
 	return (
-		enabled and not (one_shot and has_interacted)
+		enabled and not GameplayContext.controls_blocked(interactor) and not (one_shot and has_interacted)
 		and is_live(self) and is_live(interactor)
 	)
 

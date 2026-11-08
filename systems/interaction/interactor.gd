@@ -79,7 +79,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not interaction_enabled or DialogueManager.blocks_interaction():
+	if not interaction_enabled or _actor_is_grabbing() or (DialogueManager.blocks_interaction() or GameplayContext.controls_blocked(get_parent())):
 		return
 
 	if event.is_echo():
@@ -92,7 +92,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func try_interact() -> void:
-	if not interaction_enabled or DialogueManager.blocks_interaction() or get_tree().paused or SaveManager.is_loading():
+	if not interaction_enabled or _actor_is_grabbing() or (DialogueManager.blocks_interaction() or GameplayContext.controls_blocked(get_parent())) or get_tree().paused or SaveManager.is_loading():
 		return
 
 	var player := get_parent() as Node2D
@@ -123,7 +123,7 @@ func try_interact() -> void:
 func _update_target() -> void:
 	var player := get_parent() as Node2D
 
-	if not interaction_enabled or player == null or DialogueManager.blocks_interaction():
+	if not interaction_enabled or player == null or _actor_is_grabbing() or (DialogueManager.blocks_interaction() or GameplayContext.controls_blocked(get_parent())):
 		_set_target(null)
 		return
 
@@ -260,3 +260,8 @@ func set_interaction_enabled(value: bool) -> void:
 			target_changed.emit(null)
 	else:
 		_update_target()
+
+
+func _actor_is_grabbing() -> bool:
+	var actor := get_parent()
+	return actor.has_method("is_grabbing") and actor.is_grabbing()

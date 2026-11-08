@@ -35,16 +35,21 @@ func _build_save_data() -> Dictionary:
 	if scene == null or scene.scene_file_path.is_empty() or not _validate_scene(scene):
 		return {}
 	var player := _find_player(scene)
+	var return_position: Vector2 = player.get_save_position() if player.has_method("get_save_position") else player.global_position
 	return _normalize_save({
 		"version": SAVE_VERSION,
 		"scene": scene.scene_file_path,
-		"player": {"position": {"x": player.global_position.x, "y": player.global_position.y}},
+		"player": {"position": {"x": return_position.x, "y": return_position.y}},
 		"world": GameState.export_data(),
 		"meta": {"saved_at": Time.get_datetime_string_from_system()}
 	})
 
 
 func save_game() -> bool:
+	if GameplayContext.has_camera_sequence(get_tree().current_scene):
+		game_saved.emit(false)
+		save_failed.emit("Aguarde a cutscene terminar para salvar.")
+		return false
 	if _loading or _saving:
 		return false
 	_saving = true
@@ -286,10 +291,16 @@ func _complete_transition(candidate: Variant, data: Dictionary, snapshot: Dictio
 	var player := _find_player(candidate)
 	if restore_position:
 		var position: Dictionary = data["player"]["position"]
-		player.global_position = Vector2(position["x"], position["y"])
+		if player.has_method("restore_safe_position"):
+			player.restore_safe_position()
+		else:
+			player.global_position = Vector2(position["x"], position["y"])
 	if player is CharacterBody2D:
 		player.velocity = Vector2.ZERO
 	player.reset_physics_interpolation()
+	for camera in get_tree().get_nodes_in_group("game_cameras"):
+		if candidate.is_ancestor_of(camera) and camera.has_method("snap_to_target"):
+			camera.snap_to_target()
 
 	var previous: Variant = snapshot["scene"]
 	if is_instance_valid(previous):

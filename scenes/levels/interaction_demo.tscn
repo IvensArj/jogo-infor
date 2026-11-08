@@ -6,6 +6,16 @@
 [ext_resource type="PackedScene" uid="uid://dt7mgt15prhgh" path="res://ui/pause_menu/pause_menu.tscn" id="4"]
 [ext_resource type="PackedScene" uid="uid://bs06gc300x6tx" path="res://ui/dialogue/dialogue_ui.tscn" id="5"]
 
+[ext_resource type="Script" path="res://systems/interaction/requirements/flag_requirement.gd" id="RequirementScript"]
+
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera.tscn" id="ModularCamera"]
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera_shot_2d.tscn" id="FixedShot"]
+
+[sub_resource type="Resource" id="DoorRequirement"]
+script = ExtResource("RequirementScript")
+flag_id = "test_level/lever_activated"
+failure_message = "Ative a alavanca primeiro."
+
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1800, 40)
 
@@ -14,12 +24,13 @@ size = Vector2(1800, 40)
 [node name="Player" parent="." unique_id=2100724577 instance=ExtResource("1")]
 position = Vector2(380, 360)
 
-[node name="Visual" type="Polygon2D" parent="Player" unique_id=2111918261]
+[node name="Visual" parent="Player" index="6"]
 color = Color(0.3, 0.75, 1, 1)
 polygon = PackedVector2Array(-16, -30, 16, -30, 16, 14, -16, 14)
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1326126304]
+[node name="Camera2D" parent="." unique_id=1326126304 node_paths=PackedStringArray("default_shot") instance=ExtResource("ModularCamera")]
 position = Vector2(450, 230)
+default_shot = NodePath("../FixedShot")
 
 [node name="Floor" type="StaticBody2D" parent="." unique_id=280983164]
 position = Vector2(450, 420)
@@ -33,10 +44,15 @@ polygon = PackedVector2Array(-900, -20, 900, -20, 900, 20, -900, 20)
 
 [node name="Door" parent="." unique_id=45218654 instance=ExtResource("2")]
 position = Vector2(480, 400)
+persistent_id = "test_level/door_001"
+state_flag = "test_level/door_opened"
+requirements = Array[ExtResource("RequirementScript")]([SubResource("DoorRequirement")])
 one_shot = false
 
 [node name="Lever" parent="." unique_id=381729014 instance=ExtResource("3")]
 position = Vector2(170, 400)
+persistent_id = "test_level/lever_001"
+state_flag = "test_level/lever_activated"
 
 [node name="Instructions" type="Label" parent="." unique_id=315085953]
 offset_left = 70.0
@@ -47,3 +63,7 @@ E / Y / Triângulo: interagir. Esc / Start: pausa e salvar."
 [node name="PauseMenu" parent="." unique_id=1366820874 instance=ExtResource("4")]
 
 [node name="DialogueUI" parent="." unique_id=78264196 instance=ExtResource("5")]
+
+[node name="FixedShot" parent="." instance=ExtResource("FixedShot")]
+position = Vector2(450, 230)
+mode = 1

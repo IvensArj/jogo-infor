@@ -6,6 +6,9 @@ const ENTRY: String = "res://scenes/levels/systems_test_entry.tscn"
 const META: StringName = &"systems_test_session"
 const PROFILE: AbilityProfile = preload("res://scenes/levels/systems_test/test_profile.tres")
 
+# Rotas opcionais do seletor temporário; vazio preserva o laboratório original.
+var preview_scenes: Array[String] = []
+var _original_touch_test_mode: bool = false
 var directory: String
 var _tree: SceneTree
 var _original_world: Dictionary
@@ -26,6 +29,7 @@ static func begin(tree: SceneTree) -> SystemsTestSession:
 		return existing
 	var session := SystemsTestSession.new()
 	session._tree = tree
+	session._original_touch_test_mode = InputDeviceManager.touch_test_mode
 	session._original_world = GameState.export_data()
 	session._original_pending = SaveManager.pending_save.duplicate(true)
 	session._original_paths.assign([SaveManager.save_path, SaveManager.temp_path, SaveManager.backup_path, SaveManager.backup_temp_path])
@@ -68,12 +72,12 @@ func restart_progress() -> bool:
 
 func _on_scene_changed() -> void:
 	var scene := _tree.current_scene
-	if scene != null and scene.scene_file_path != LEVEL and scene.scene_file_path != ENTRY:
+	if scene != null and scene.scene_file_path != LEVEL and scene.scene_file_path != ENTRY and scene.scene_file_path not in preview_scenes:
 		finish()
 
 
 func _on_transition_finished(success: bool) -> void:
-	if not success and (_tree.current_scene == null or _tree.current_scene.scene_file_path != LEVEL):
+	if not success and (_tree.current_scene == null or (_tree.current_scene.scene_file_path != LEVEL and _tree.current_scene.scene_file_path not in preview_scenes)):
 		finish()
 
 
@@ -86,6 +90,7 @@ func finish(release_node: bool = true) -> void:
 	if SaveManager.transition_finished.is_connected(_on_transition_finished):
 		SaveManager.transition_finished.disconnect(_on_transition_finished)
 	_set_paths(_original_paths)
+	InputDeviceManager.set_touch_test_mode(_original_touch_test_mode)
 	GameState.import_data(_original_world)
 	SaveManager.pending_save = _original_pending.duplicate(true)
 	_tree.remove_meta(META)

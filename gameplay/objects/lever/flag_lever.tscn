@@ -1,19 +1,6 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://gameplay/objects/lever/flag_lever.gd" id="1"]
-[ext_resource type="Script" path="res://systems/interaction/requirements/flag_requirement.gd" id="2"]
-[ext_resource type="Script" path="res://systems/interaction/effects/set_flag_effect.gd" id="3"]
-
-[sub_resource type="Resource" id="Requirement"]
-script = ExtResource("2")
-flag_id = "test_level/lever_activated"
-expected_value = false
-
-[sub_resource type="Resource" id="Effect"]
-script = ExtResource("3")
-flag_id = "test_level/lever_activated"
-value = true
-
 [sub_resource type="RectangleShape2D" id="Area"]
 size = Vector2(32, 40)
 
@@ -25,10 +12,6 @@ interaction_name = "Alavanca"
 action_text = "Ativar alavanca"
 one_shot = true
 show_when_locked = false
-requirements = Array[ExtResource("2")]([SubResource("Requirement")])
-effects = Array[ExtResource("3")]([SubResource("Effect")])
-persistent_id = "test_level/lever_001"
-state_flag = "test_level/lever_activated"
 
 [node name="LeverVisual" type="Polygon2D" parent="."]
 position = Vector2(0, -8)

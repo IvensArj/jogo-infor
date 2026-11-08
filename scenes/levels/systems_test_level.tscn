@@ -79,7 +79,7 @@ color = Color(0.08, 0.12, 0.18, 1)
 
 [node name="Player" parent="." instance=ExtResource("Player")]
 position = Vector2(60, 400)
-[node name="Visual" type="Polygon2D" parent="Player"]
+[node name="Visual" parent="Player" index="6"]
 polygon = PackedVector2Array(-16, -30, 16, -30, 16, 14, -16, 14)
 color = Color(0.3, 0.8, 1, 1)
 [node name="Camera" parent="." instance=ExtResource("Camera")]

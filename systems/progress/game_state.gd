@@ -1,6 +1,7 @@
 extends Node
 
 signal progress_changed
+signal flag_changed(flag_id: String, value: bool)
 signal ability_unlocked(ability_id: String)
 
 const ABILITY_IDS: Array[String] = ["dash", "double_jump", "wall_jump"]
@@ -103,8 +104,11 @@ func set_flag(flag_id: String, value: bool) -> void:
 		return
 	if flags.has(flag_id) and flags[flag_id] == value:
 		return
+	var changed := get_flag(flag_id) != value
 	flags[flag_id] = value
 	progress_changed.emit()
+	if changed:
+		flag_changed.emit(flag_id, value)
 
 
 func get_flag(flag_id: String) -> bool:

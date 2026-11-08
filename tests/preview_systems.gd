@@ -30,20 +30,22 @@ func _run() -> void:
 	await _capture(args[0].path_join("laboratorio.png"))
 	if InputDeviceManager.touch_test_mode:
 		var hud: CanvasLayer = InputDeviceManager.touch_controls
-		var press := InputEventScreenTouch.new()
-		press.index = 77
-		press.pressed = true
-		press.position = hud.joystick.get_global_transform_with_canvas() * (Vector2(1, 1).normalized() * hud.joystick.max_radius)
-		get_viewport().push_input(press, true)
+		for index in range(2):
+			var action: StringName = &"move_right" if index == 0 else &"jump"
+			var press := InputEventScreenTouch.new()
+			press.index = 77 + index
+			press.pressed = true
+			press.position = hud.buttons[action].get_global_transform_with_canvas() * Vector2.ZERO
+			get_viewport().push_input(press, true)
 		await _wait_frames(12)
-		await _capture(args[0].path_join("joystick_360.png"))
-		var release := InputEventScreenTouch.new()
-		release.index = 77
-		release.position = press.position
-		get_viewport().push_input(release, true)
+		await _capture(args[0].path_join("botoes_multitoque.png"))
+		for index in range(2):
+			var release := InputEventScreenTouch.new()
+			release.index = 77 + index
+			get_viewport().push_input(release, true)
 		await _wait_frames(2)
-		if Input.is_action_pressed("move_right") or Input.is_action_pressed("crouch"):
-			push_error("Captura visual deixou joystick pressionado.")
+		if Input.is_action_pressed("move_right") or Input.is_action_pressed("jump"):
+			push_error("Captura visual deixou botão pressionado.")
 			get_tree().quit(1)
 			return
 	var actor: CharacterBody2D = get_tree().current_scene.get_node("Player")

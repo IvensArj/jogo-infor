@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://c013cuuoet3pl"]
+
+[ext_resource type="PackedScene" uid="uid://cadhptthj1uij" path="res://gameplay/player/player.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/pickup.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/door.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/lever.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/npc.tscn" id="5"]
+[ext_resource type="Script" uid="uid://coueymhloxmji" path="res://systems/dialogue/data/dialogue_line.gd" id="6_psv2j"]
+[ext_resource type="PackedScene" uid="uid://bs06gc300x6tx" path="res://ui/dialogue/dialogue_ui.tscn" id="7"]
+[ext_resource type="Script" uid="uid://dxyq65temt6o0" path="res://systems/dialogue/data/dialogue_data.gd" id="7_puya6"]
+
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera.tscn" id="ModularCamera"]
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera_shot_2d.tscn" id="FixedShot"]
+
+[sub_resource type="RectangleShape2D" id="Floor"]
+size = Vector2(1600, 40)
+
+[sub_resource type="Resource" id="Resource_psv2j"]
+script = ExtResource("6_psv2j")
+speaker = "Xibata"
+text = "OI"
+metadata/_custom_type_script = "uid://coueymhloxmji"
+
+[sub_resource type="Resource" id="Resource_elfpf"]
+script = ExtResource("7_puya6")
+lines = Array[ExtResource("6_psv2j")]([SubResource("Resource_psv2j")])
+metadata/_custom_type_script = "uid://dxyq65temt6o0"
+
+[node name="AssemblyDemo" type="Node2D" unique_id=405015607]
+
+[node name="Player" parent="." unique_id=25409778 instance=ExtResource("1")]
+position = Vector2(100, 350)
+
+[node name="Visual" parent="Player" index="6"]
+color = Color(0.3, 0.75, 1, 1)
+polygon = PackedVector2Array(-16, -30, 16, -30, 16, 14, -16, 14)
+
+[node name="Camera2D" parent="." unique_id=1018179371 node_paths=PackedStringArray("default_shot") instance=ExtResource("ModularCamera")]
+position = Vector2(500, 220)
+default_shot = NodePath("../FixedShot")
+
+[node name="Floor" type="StaticBody2D" parent="." unique_id=1066875123]
+position = Vector2(500, 420)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor" unique_id=1838150241]
+shape = SubResource("Floor")
+
+[node name="Visual" type="Polygon2D" parent="Floor" unique_id=929889718]
+color = Color(0.2, 0.3, 0.4, 1)
+polygon = PackedVector2Array(-800, -20, 800, -20, 800, 20, -800, 20)
+
+[node name="Key" parent="." unique_id=434281970 instance=ExtResource("2")]
+position = Vector2(200, 370)
+object_id = "assembly_demo/key"
+collect_on_touch = true
+interaction_name = "Chave"
+
+[node name="KeyDoor" parent="." unique_id=1875120106 node_paths=PackedStringArray("required_key") instance=ExtResource("3")]
+position = Vector2(340, 370)
+object_id = "assembly_demo/key_door"
+required_key = NodePath("../Key")
+locked_message = ""
+interaction_name = "Portão"
+show_when_locked = false
+
+[node name="ToggleLever" parent="." unique_id=2128704305 instance=ExtResource("4")]
+position = Vector2(460, 370)
+object_id = "assembly_demo/toggle"
+lever_mode = 1
+
+[node name="ControlledDoor" parent="." unique_id=1727320615 node_paths=PackedStringArray("controlling_lever") instance=ExtResource("3")]
+position = Vector2(580, 370)
+object_id = "assembly_demo/controlled_door"
+controlling_lever = NodePath("../ToggleLever")
+
+[node name="OnceLever" parent="." unique_id=1241514309 instance=ExtResource("4")]
+position = Vector2(690, 370)
+object_id = "assembly_demo/once"
+
+[node name="NPC" parent="." unique_id=108560559 instance=ExtResource("5")]
+position = Vector2(820, 370)
+dialogue = SubResource("Resource_elfpf")
+
+[node name="DialogueUI" parent="." unique_id=1715237167 instance=ExtResource("7")]
+
+[node name="Instructions" type="Label" parent="." unique_id=877811774]
+offset_left = 60.0
+offset_top = 60.0
+offset_right = 60.0
+offset_bottom = 60.0
+text = "E: pegar chave / abrir porta / usar alavanca / conversar
+Chave → porta | Alavanca reversível → porta | Alavanca só liga | NPC
+Visuais provisórios: substitua o nó Visual de cada objeto."
+
+[node name="FixedShot" parent="." instance=ExtResource("FixedShot")]
+position = Vector2(500, 220)
+mode = 1

@@ -19,6 +19,15 @@ var _inspection_source: WeakRef
 var _inspection_ui: WeakRef
 
 
+func _ready() -> void:
+	get_tree().scene_changed.connect(_on_scene_changed)
+
+
+func _on_scene_changed() -> void:
+	end_dialogue()
+	end_inspection()
+
+
 func start_dialogue(data: DialogueData, source: Node = null) -> bool:
 	# Impede diálogos simultâneos.
 	if is_active or inspection_active or get_tree().paused or SaveManager.is_loading():

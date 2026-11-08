@@ -50,6 +50,8 @@ func _reset_progress() -> void:
 
 func _exit_test() -> void:
 	if not SaveManager.is_loading():
+		DialogueManager.end_dialogue()
+		DialogueManager.end_inspection()
 		get_tree().change_scene_to_file("res://ui/main_menu/main_menu.tscn")
 
 

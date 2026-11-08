@@ -2,6 +2,9 @@
 extends Area2D
 
 @export var persistent_id: String = ""
+@export_group("Áudio")
+@export var pickup_sound: AudioCue
+@export var spatial_audio: bool = false
 var collected := false
 
 
@@ -40,3 +43,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if collected or not body.is_in_group("Player") or not GameState.is_valid_id(persistent_id):
 		return
 	GameState.collect_item(persistent_id)
+	if spatial_audio:
+		AudioManager.play_sound_at(pickup_sound, global_position)
+	else:
+		AudioManager.play_sound(pickup_sound)

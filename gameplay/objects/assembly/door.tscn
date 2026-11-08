@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/assembly_object.tscn" id="1"]
+
+[node name="door" instance=ExtResource("1")]
+kind = 1
+interaction_name = "Porta"

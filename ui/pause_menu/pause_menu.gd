@@ -1,3 +1,4 @@
+@tool
 
 extends CanvasLayer
 
@@ -13,6 +14,8 @@ var is_open: bool = false
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	# Permite receber entradas mesmo com o jogo pausado.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -21,17 +24,20 @@ func _ready() -> void:
 	resume_button.pressed.connect(close_menu)
 	save_button.pressed.connect(_on_save)
 	main_menu_button.pressed.connect(_on_main_menu)
-	for button: Button in [resume_button, save_button, main_menu_button]:
-		button.custom_minimum_size = Vector2(240, 52)
-	$PausePanel/CenterContainer/VBoxContainer.add_theme_constant_override("separation", 12)
+	$PausePanel/CenterContainer/VBoxContainer/AudioButton.pressed.connect($AudioSettings.open)
 
 
 func _process(_delta: float) -> void:
+	if Engine.is_editor_hint():
+		panel.visible = get_tree().edited_scene_root == self
+		return
 	if is_open:
 		SafeAreaLayout.fit_control($PausePanel/CenterContainer)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	if not event.is_action_pressed("pause"):
 		return
 
@@ -58,6 +64,7 @@ func open_menu() -> void:
 
 	status_label.text = ""
 	panel.show()
+	$InterfaceAudio._play($InterfaceAudio.open_sound)
 
 	get_tree().paused = true
 	InputDeviceManager.refresh_touch_controls()
@@ -70,6 +77,8 @@ func close_menu() -> void:
 		return
 
 	is_open = false
+	$InterfaceAudio._play($InterfaceAudio.close_sound)
+	$AudioSettings.close()
 
 	panel.hide()
 	get_tree().paused = false
@@ -77,6 +86,9 @@ func close_menu() -> void:
 
 
 func _on_save() -> void:
+	if GameplayContext.has_camera_sequence(get_tree().current_scene):
+		status_label.text = "Aguarde a cutscene terminar para salvar."
+		return
 	if SaveManager.save_game():
 		status_label.text = "Jogo salvo!"
 	else:

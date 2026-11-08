@@ -12,14 +12,36 @@ signal completion_failed
 @export var permanent: bool = true
 @export var persistent_id: String = ""
 
+@export_group("Áudio")
+@export var correct_sound: AudioCue
+@export var incorrect_sound: AudioCue
+@export var completed_sound: AudioCue
+@export var failed_sound: AudioCue
+@export var spatial_audio: bool = false
+
 var current_step: int = 0
 var is_completed: bool = false
 var _completing: bool = false
 
 
 func _ready() -> void:
+	correct_input.connect(_on_input_audio.bind(true))
+	incorrect_input.connect(_on_input_audio.bind(false))
+	completed.connect(_play_audio.bind(completed_sound))
+	completion_failed.connect(_play_audio.bind(failed_sound))
 	GameState.progress_changed.connect(apply_persistent_state)
 	apply_persistent_state()
+
+
+func _on_input_audio(_switch_id: String, correct: bool) -> void:
+	_play_audio(correct_sound if correct else incorrect_sound)
+
+
+func _play_audio(cue: AudioCue) -> void:
+	if spatial_audio:
+		AudioManager.play_sound_at(cue, global_position)
+	else:
+		AudioManager.play_sound(cue)
 
 
 func uses_persistence() -> bool:

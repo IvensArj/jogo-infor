@@ -1,3 +1,4 @@
+@tool
 
 extends CanvasLayer
 
@@ -15,6 +16,8 @@ var character_progress: float = 0.0
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	panel.hide()
 	advance_button.pressed.connect(advance)
 	InputDeviceManager.presentation_changed.connect(_refresh_advance_button)
@@ -26,6 +29,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		panel.visible = get_tree().edited_scene_root == self
+		return
 	if panel.visible:
 		var area := SafeAreaLayout.viewport_rect(get_viewport()).grow(-16.0)
 		SafeAreaLayout.fit_control(panel, Vector2(16, 16))
@@ -48,6 +54,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	if not DialogueManager.is_active:
 		return
 

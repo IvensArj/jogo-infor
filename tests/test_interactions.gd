@@ -244,5 +244,5 @@ func _test_lifecycle(player: Node2D) -> void:
 	door.persistent_id = scene.get_node("Lever").persistent_id
 	check(not manager._validate_scene(scene), "IDs duplicados rejeitados")
 	door.persistent_id = original_id
-	door.state_flag = ""
+	door.state_flag = " "
 	check(not manager._validate_scene(scene) and not door.can_select(player), "flag persistente inválida rejeitada")

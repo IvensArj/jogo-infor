@@ -472,7 +472,7 @@ func _test_lab_persistence() -> void:
 	check(SaveManager.has_save(), "controle aceita botão nativo e salva laboratório isolado")
 	send_button(JOY_BUTTON_DPAD_RIGHT)
 	check(lab.get_node("TestHUD/Panel/Column/Buttons/Reload").has_focus(), "direcional navega entre controles nativos")
-	var saved_position := actor.global_position
+	var saved_position: Vector2 = actor.get_save_position()
 	var loaded_positions: Array[Vector2] = []
 	var on_loaded := func():
 		var restored_actor: CharacterBody2D = get_tree().current_scene.get_node("Player")
@@ -485,7 +485,7 @@ func _test_lab_persistence() -> void:
 	actor = lab.get_node("Player")
 	actor.set_physics_process(false)
 	puzzle = lab.get_node("AreaD/Puzzle")
-	check(not loaded_positions.is_empty() and loaded_positions[0] == saved_position, "fluxo existente restaura posição do jogador antes da física retomar")
+	check(not loaded_positions.is_empty() and loaded_positions[0] == saved_position, "carga retorna à entrada segura antes da física retomar")
 	check(GameState.has_ability("dash") and not GameState.has_ability("double_jump"), "perfil não sobrescreve habilidades carregadas")
 	check(lab.get_node("AreaA/Letter").has_read and puzzle.current_step == 0, "leitura persiste e tentativa parcial desaparece")
 	var before_reads := GameState.export_data()
