@@ -13,6 +13,11 @@ var crouch_presses: int = 0
 var crouch_releases: int = 0
 var press_counts: Dictionary = {}
 
+class ReleaseConsumer extends Node:
+	func _input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch and not event.pressed:
+			get_viewport().set_input_as_handled()
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,12 +47,8 @@ func touch(action: StringName, finger: int, pressed: bool) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = finger
 	event.pressed = pressed
-	if action in [&"move_left", &"move_right"]:
-		var side := -1.0 if action == &"move_left" else 1.0
-		event.position = hud.joystick.get_global_transform_with_canvas() * Vector2(side * hud.joystick.max_radius, 0.0)
-	else:
-		var button: TouchActionButton = hud.buttons[action]
-		event.position = button.get_global_transform_with_canvas() * Vector2.ZERO
+	var button: TouchActionButton = hud.buttons[action]
+	event.position = button.get_global_transform_with_canvas() * Vector2.ZERO
 	get_viewport().push_input(event, true)
 	# Drenagem de teste após retornar da árvore; nunca dentro dos callbacks.
 	Input.flush_buffered_events()
@@ -56,26 +57,6 @@ func touch(action: StringName, finger: int, pressed: bool) -> void:
 func settle(frames: int = 2) -> void:
 	for frame in range(frames):
 		await get_tree().process_frame
-
-
-func stick_drag(finger: int, normalized: Vector2) -> void:
-	var event := InputEventScreenDrag.new()
-	event.index = finger
-	event.position = hud.joystick.get_global_transform_with_canvas() * (normalized * hud.joystick.max_radius)
-	get_viewport().push_input(event, true)
-	# Drenagem de teste após retornar da árvore; nunca dentro dos callbacks.
-	Input.flush_buffered_events()
-
-
-func stick_press(finger: int, normalized: Vector2, canceled: bool = false) -> void:
-	var event := InputEventScreenTouch.new()
-	event.index = finger
-	event.pressed = true
-	event.canceled = canceled
-	event.position = hud.joystick.get_global_transform_with_canvas() * (normalized * hud.joystick.max_radius)
-	get_viewport().push_input(event, true)
-	# Drenagem de teste após retornar da árvore; nunca dentro dos callbacks.
-	Input.flush_buffered_events()
 
 
 func tap_control(control: Control) -> void:
@@ -110,11 +91,14 @@ func _run() -> void:
 	await settle()
 	check(hud.buttons_root.visible, "modo de teste mostra HUD em gameplay")
 	check(hud.buttons[&"interact"].visible, "alvo habilita interação contextual")
+	_test_shared_visual_source()
+	_test_release_ownership_regressions()
 	_test_buffered_multitouch()
 	_test_overlapping_controls()
 	_test_duplicate_and_emulated_contacts()
-	await _test_joystick()
-	await _test_360_crouch()
+	await _test_direction_buttons()
+	await _test_multiple_contacts_per_button()
+	await _test_unflushed_pairs()
 	await _test_release_permutations()
 	var event_count_before := action_count
 	var interactions_before := interaction_count
@@ -153,17 +137,7 @@ func _run() -> void:
 	player._update_jump_buffer(0.0)
 	check(player.jump_buffer_timer > 0.0 and not Input.is_action_pressed("jump"), "toque rápido preserva buffer após soltar")
 
-	# Inverter o joystick não depende de passby_press de botões antigos.
-	touch(&"move_left", 0, true)
-	var drag := InputEventScreenDrag.new()
-	drag.index = 0
-	drag.position = hud.joystick.get_global_transform_with_canvas() * Vector2(hud.joystick.max_radius, 0)
-	get_viewport().push_input(drag, true)
-	Input.flush_buffered_events()
-	check(not Input.is_action_pressed("move_left") and Input.is_action_pressed("move_right"), "arrastar troca direção")
-	touch(&"move_right", 0, false)
-
-	# Ocultar, foco e pausa devem limpar também o dedo nativo.
+	# Ocultar, foco e pausa devem limpar todos os contatos virtuais.
 	for reason in ["hide", "focus", "pause"]:
 		touch(&"move_left", 0, true)
 		if reason == "hide":
@@ -174,7 +148,7 @@ func _run() -> void:
 			get_tree().paused = true
 			hud.refresh_context()
 		Input.flush_buffered_events()
-		check(not Input.is_action_pressed("move_left") and hud.joystick.finger_index == -1, "limpeza após " + reason)
+		check(not Input.is_action_pressed("move_left") and hud.buttons[&"move_left"].finger_index == -1, "limpeza após " + reason)
 		touch(&"move_left", 0, false)
 		get_tree().paused = false
 		hud.show()
@@ -199,15 +173,38 @@ func _run() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 
+func _test_release_ownership_regressions() -> void:
+	touch(&"jump", 101, true)
+	hud.buttons[&"jump"].set_available(false)
+	hud.buttons[&"jump"].set_available(true)
+	touch(&"jump", 102, true)
+	touch(&"jump", 101, false)
+	check(Input.is_action_pressed("jump"), "release de captura desabilitada não cancela novo dedo do botão")
+	touch(&"jump", 102, false)
+	touch(&"jump", 101, true)
+	touch(&"jump", 102, true)
+	touch(&"jump", 101, false)
+	check(Input.is_action_pressed("jump"), "dois dedos no mesmo botão: primeiro release preserva o segundo")
+	touch(&"jump", 102, false)
+	var consumer := ReleaseConsumer.new()
+	add_child(consumer)
+	queue_touch(&"jump", 101, true)
+	queue_touch(&"dash", 102, true)
+	Input.flush_buffered_events()
+	queue_touch(&"jump", 101, false)
+	queue_touch(&"dash", 102, false)
+	Input.flush_buffered_events()
+	check(not Input.is_action_pressed("jump") and not Input.is_action_pressed("dash"), "release físico libera fontes mesmo quando outra UI consome _input")
+	consumer.free()
+	hud.release_all()
+	Input.flush_buffered_events()
+
+
 func queue_touch(action: StringName, finger: int, down: bool) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = finger
 	event.pressed = down
-	var point: Vector2
-	if action == &"move_right":
-		point = hud.joystick.get_global_transform_with_canvas() * Vector2(hud.joystick.max_radius, 0)
-	else:
-		point = hud.buttons[action].get_global_transform_with_canvas() * Vector2.ZERO
+	var point: Vector2 = hud.buttons[action].get_global_transform_with_canvas() * Vector2.ZERO
 	event.position = get_viewport().get_screen_transform() * point
 	Input.parse_input_event(event)
 
@@ -221,8 +218,33 @@ func _test_buffered_multitouch() -> void:
 			queue_touch(actions[index], index + 40, false)
 		Input.flush_buffered_events()
 		check(not Input.is_action_pressed("move_right") and not Input.is_action_pressed("jump") and not Input.is_action_pressed("dash"), "lote multitoque termina neutro na ordem " + str(order))
-		check(hud.joystick.finger_index == -1 and not hud.buttons[&"jump"].is_pressed() and not hud.buttons[&"dash"].is_pressed(), "componentes do lote também ficam neutros " + str(order))
+		check(hud.buttons[&"move_right"].finger_index == -1 and not hud.buttons[&"jump"].is_pressed() and not hud.buttons[&"dash"].is_pressed(), "componentes do lote também ficam neutros " + str(order))
 		hud.release_all()
+
+
+func _test_unflushed_pairs() -> void:
+	# Fila real da engine, sem flush manual entre eventos ou antes de consultar.
+	var actions: Array[StringName] = [&"move_left", &"move_right", &"jump", &"dash", &"crouch", &"interact", &"grab"]
+	var accumulated := Input.is_using_accumulated_input()
+	for mode in [true, false]:
+		Input.set_use_accumulated_input(mode)
+		for first in range(actions.size()):
+			for second in range(first + 1, actions.size()):
+				for reverse in [false, true]:
+					var a: StringName = actions[first]
+					var b: StringName = actions[second]
+					queue_touch(a, 120, true)
+					queue_touch(b, 121, true)
+					await settle()
+					check(Input.is_action_pressed(a) and Input.is_action_pressed(b), "par sustentado entre frames: " + str([a, b, mode]))
+					queue_touch(b if reverse else a, 121 if reverse else 120, false)
+					await settle()
+					check(Input.is_action_pressed(a) == reverse and Input.is_action_pressed(b) != reverse, "release independente sem flush: " + str([a, b, reverse, mode]))
+					queue_touch(a if reverse else b, 120 if reverse else 121, false)
+					await settle()
+					check(not Input.is_action_pressed(a) and not Input.is_action_pressed(b), "par encerra neutro sem flush: " + str([a, b, reverse, mode]))
+	Input.set_use_accumulated_input(accumulated)
+	_assert_neutral("todos os pares em ambas as ordens e modos da fila")
 
 
 func _test_overlapping_controls() -> void:
@@ -237,12 +259,6 @@ func _test_overlapping_controls() -> void:
 	hud.release_all()
 	crouch.position = original
 	var jump_original := jump.position
-	jump.position = hud.joystick.position
-	touch(&"jump", 50, true)
-	check(Input.is_action_pressed("jump") and hud.joystick.output == Vector2.ZERO and hud.joystick.finger_index == -1, "botão sobre joystick tem uma única captura autorizada")
-	touch(&"jump", 50, false)
-	check(not Input.is_action_pressed("jump") and not Input.is_action_pressed("move_right"), "sobreposição joystick/botão termina neutra")
-	jump.position = jump_original
 	touch(&"crouch", 51, true)
 	jump.position = crouch.position
 	touch(&"jump", 52, true)
@@ -259,7 +275,7 @@ func _test_duplicate_and_emulated_contacts() -> void:
 	check(Input.is_action_pressed("jump") and int(press_counts.get(&"jump", 0)) == before + 1, "press duplicado do mesmo contato não repete pulo")
 	touch(&"jump", 90, false)
 	for release_emulated_first in [true, false]:
-		stick_press(90, Vector2.RIGHT)
+		touch(&"move_right", 90, true)
 		var emulated := InputEventScreenTouch.new()
 		emulated.index = 90
 		emulated.device = InputEvent.DEVICE_ID_EMULATION
@@ -271,10 +287,10 @@ func _test_duplicate_and_emulated_contacts() -> void:
 		var foreign_drag := InputEventScreenDrag.new()
 		foreign_drag.index = 90
 		foreign_drag.device = InputEvent.DEVICE_ID_EMULATION
-		foreign_drag.position = hud.joystick.position - Vector2(hud.joystick.max_radius, 0)
+		foreign_drag.position = hud.buttons[&"jump"].position
 		get_viewport().push_input(foreign_drag, true)
 		Input.flush_buffered_events()
-		check(hud.joystick.output_x == 1.0, "arraste emulado não move joystick físico de mesmo índice")
+		check(Input.get_axis("move_left", "move_right") == 1.0, "arraste emulado não altera direção física de mesmo índice")
 		emulated = emulated.duplicate()
 		emulated.pressed = false
 		if release_emulated_first:
@@ -291,205 +307,84 @@ func _test_duplicate_and_emulated_contacts() -> void:
 	_assert_neutral("origens e press duplicado")
 
 
-func _test_joystick() -> void:
-	stick_press(10, Vector2.ZERO)
-	check(hud.joystick.finger_index == 10 and Input.get_axis("move_left", "move_right") == 0.0, "joystick captura no centro sem mover")
-	stick_drag(10, Vector2(0.05, 0.05))
-	check(hud.joystick.output == Vector2.ZERO and not Input.is_action_pressed("move_right") and not Input.is_action_pressed("crouch"), "deadzone radial ignora deslocamento pequeno nos dois eixos")
-	stick_drag(10, Vector2(0.5, 0.0))
-	var expected: float = (0.5 - hud.joystick.deadzone) / (1.0 - hud.joystick.deadzone)
-	check(is_equal_approx(Input.get_axis("move_left", "move_right"), expected), "força analógica remapeada após deadzone")
-	player.velocity = Vector2.ZERO
-	player._apply_horizontal_movement(1.0, expected, true, false)
-	check(is_equal_approx(player.velocity.x, player.max_speed * expected), "Player preservado usa velocidade horizontal progressiva")
-	stick_press(11, Vector2(-1.0, 0.0))
-	stick_drag(11, Vector2(-3.0, 0.0))
-	check(hud.joystick.finger_index == 10 and is_equal_approx(hud.joystick.output_x, expected), "segundo dedo não rouba nem move joystick")
-	touch(&"move_left", 11, false)
-	check(hud.joystick.finger_index == 10, "soltar outro dedo não libera dono")
-	stick_drag(10, Vector2(-5.0, 5.0))
-	check(is_equal_approx(Input.get_axis("move_left", "move_right"), -sqrt(0.5)) and Input.is_action_pressed("crouch"), "diagonal inferior esquerda limitada ao círculo move e agacha")
-	stick_drag(10, Vector2(5.0, -5.0))
-	check(is_equal_approx(Input.get_axis("move_left", "move_right"), sqrt(0.5)), "diagonal superior direita preserva força e limite circular")
-	check(not Input.is_action_pressed("jump") and not Input.is_action_pressed("crouch"), "eixo Y negativo não ativa pulo ou agachamento")
-	stick_drag(10, Vector2.RIGHT)
-	touch(&"jump", 12, true)
-	touch(&"dash", 13, true)
-	check(hud.joystick.finger_index == 10 and Input.is_action_pressed("jump") and Input.is_action_pressed("dash"), "três dedos mantêm joystick, pulo e dash simultaneamente")
-	touch(&"jump", 12, false)
-	touch(&"dash", 13, false)
-	check(Input.is_action_pressed("move_right") and not Input.is_action_pressed("jump") and not Input.is_action_pressed("dash"), "soltar botões de outros dedos preserva joystick")
+func drag_contact(finger: int, point: Vector2, device: int = 0) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = finger
+	event.device = device
+	event.position = point
+	get_viewport().push_input(event, true)
+	Input.flush_buffered_events()
+
+
+func _test_direction_buttons() -> void:
+	touch(&"move_left", 10, true)
+	check(Input.get_axis("move_left", "move_right") == -1.0, "botão esquerdo usa eixo original")
+	drag_contact(10, hud.buttons[&"move_right"].position)
+	check(Input.get_axis("move_left", "move_right") == 1.0 and not Input.is_action_pressed("move_left"), "deslizar entre direções transfere somente este dedo")
+	touch(&"jump", 11, true)
+	drag_contact(10, Vector2(-1000, -1000))
+	check(Input.get_axis("move_left", "move_right") == 0.0 and Input.is_action_pressed("jump"), "sair da área direcional neutraliza movimento e preserva outro dedo")
+	drag_contact(10, hud.buttons[&"move_left"].position)
+	check(Input.is_action_pressed("move_left"), "dedo direcional pode voltar à área enquanto ainda está na tela")
+	drag_contact(10, hud.buttons[&"dash"].position)
+	check(not Input.is_action_pressed("move_left") and not Input.is_action_pressed("dash"), "arraste direcional nunca dispara habilidades")
+	touch(&"move_left", 10, false)
+	drag_contact(10, hud.buttons[&"move_right"].position)
+	check(not Input.is_action_pressed("move_right"), "arraste após soltar não reativa direção")
+	touch(&"jump", 11, false)
+	touch(&"move_left", 10, true)
+	touch(&"move_right", 11, true)
+	check(Input.get_axis("move_left", "move_right") == 0.0, "direções opostas simultâneas se neutralizam")
+	touch(&"move_left", 10, false)
+	check(Input.get_axis("move_left", "move_right") == 1.0, "soltar esquerda preserva direita de outro dedo")
 	touch(&"crouch", 12, true)
 	player._update_crouch(true)
-	check(player.is_crouching and Input.get_axis("move_left", "move_right") == 1.0, "joystick e agachamento coexistem em dedos distintos")
+	player.velocity = Vector2.ZERO
+	player._apply_horizontal_movement(1.0, Input.get_axis("move_left", "move_right"), true, false)
+	check(player.is_crouching and is_equal_approx(player.velocity.x, player.max_speed * player.crouch_speed_multiplier), "direção mais Agachar preserva colisão e velocidade original")
 	touch(&"crouch", 12, false)
 	player._update_crouch(true)
-	touch(&"move_right", 10, false)
-	hud.joystick._process(1.0)
-	check(hud.joystick.finger_index == -1 and hud.joystick.knob_position == Vector2.ZERO and Input.get_axis("move_left", "move_right") == 0.0, "soltar zera entrada e retorna visual ao centro")
-	stick_press(10, Vector2.RIGHT, true)
-	check(hud.joystick.finger_index == -1 and hud.joystick.output_x == 0.0, "cancelamento sem captura não vira novo movimento")
-	stick_press(10, Vector2.RIGHT)
-	stick_press(10, Vector2.RIGHT, true)
-	check(hud.joystick.finger_index == -1 and not Input.is_action_pressed("move_right"), "cancelamento pressionado libera fonte e dono")
-	stick_press(10, Vector2.RIGHT)
-	check(hud.joystick.output_x == 1.0, "novo contato com índice cancelado funciona no primeiro toque")
-	hud.hide()
-	hud.show()
-	stick_drag(10, Vector2.LEFT)
-	check(hud.joystick.output_x == 0.0, "arraste de contato antigo não reativa após ocultar")
-	stick_press(10, Vector2.LEFT)
-	check(hud.joystick.output_x == -1.0, "novo press substitui contato antigo sem exigir toque extra")
-	touch(&"move_left", 10, false)
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_D
-	key.pressed = true
-	Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	stick_press(10, Vector2(0.5, 0))
-	await settle()
-	touch(&"move_right", 10, false)
-	check(Input.get_axis("move_left", "move_right") == 1.0 and not Input.is_action_just_pressed("move_right"), "liberar joystick preserva tecla física sem nova borda")
-	key = key.duplicate()
-	key.pressed = false
-	Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	check(Input.get_axis("move_left", "move_right") == 0.0, "soltar última fonte física encerra movimento")
-	stick_press(10, Vector2(0.5, 0))
-	key = key.duplicate()
-	key.pressed = true
-	Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	key = key.duplicate()
-	key.pressed = false
-	Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	check(is_equal_approx(Input.get_axis("move_left", "move_right"), expected), "liberar tecla física preserva força parcial do joystick")
-	touch(&"move_right", 10, false)
-	var isolated: TouchVirtualJoystick = preload("res://ui/touch_controls/virtual_joystick.tscn").instantiate()
-	add_child(isolated)
-	isolated.position = get_viewport().get_visible_rect().get_center()
-	var press := InputEventScreenTouch.new()
-	press.index = 22
-	press.pressed = true
-	press.position = isolated.position + Vector2(isolated.max_radius, 0)
-	get_viewport().push_input(press, true)
-	Input.flush_buffered_events()
-	check(isolated.finger_index == 22 and Input.is_action_pressed("move_right"), "joystick reutilizável funciona fora do HUD")
-	isolated.free()
-	Input.flush_buffered_events()
-	check(not Input.is_action_pressed("move_right"), "destruir joystick isolado libera somente sua fonte")
-	var canceled_button := InputEventScreenTouch.new()
-	canceled_button.index = 23
-	canceled_button.pressed = true
-	canceled_button.canceled = true
-	canceled_button.position = hud.buttons[&"jump"].position
-	get_viewport().push_input(canceled_button, true)
-	check(not Input.is_action_pressed("jump"), "cancelamento não capturado sobre botão não cria pulo fantasma")
+	touch(&"move_right", 11, false)
+	for action: StringName in [&"jump", &"dash", &"crouch", &"interact", &"grab"]:
+		touch(action, 10, true)
+		drag_contact(10, Vector2(-1000, -1000))
+		check(not Input.is_action_pressed(action), "arrastar para fora cancela apenas " + str(action))
+		drag_contact(10, hud.buttons[action].position)
+		check(not Input.is_action_pressed(action), "voltar não repete ação discreta " + str(action))
+		touch(action, 10, false)
+	var canceled := InputEventScreenTouch.new()
+	canceled.index = 23
+	canceled.pressed = true
+	canceled.canceled = true
+	canceled.position = hud.buttons[&"jump"].position
+	get_viewport().push_input(canceled, true)
+	check(not Input.is_action_pressed("jump"), "cancelamento não capturado não cria pulo")
+	_assert_neutral("direcionais e arrastes")
 	player.velocity = Vector2.ZERO
 	await settle()
 
 
 func _assert_neutral(label: String) -> void:
 	Input.flush_buffered_events()
-	for action in [&"move_left", &"move_right", &"jump", &"dash", &"crouch", &"interact", &"pause"]:
+	for action in [&"move_left", &"move_right", &"jump", &"dash", &"crouch", &"interact", &"grab", &"pause"]:
 		check(not Input.is_action_pressed(action), label + ": " + str(action) + " neutro")
-	check(hud.joystick.finger_index == -1, label + ": joystick sem dono")
 	for button: TouchActionButton in hud.buttons.values():
 		check(button.finger_index == -1 and not button.is_pressed(), label + ": botão " + str(button.input_action) + " neutro")
 
 
-func _drag_output_y(finger: int, value: float) -> void:
-	var raw: float = signf(value) * (hud.joystick.deadzone + absf(value) * (1.0 - hud.joystick.deadzone)) if value != 0.0 else 0.0
-	stick_drag(finger, Vector2(0, raw))
-
-
-func _test_360_crouch() -> void:
-	for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2(-1, 1), Vector2(1, 1), Vector2.UP, Vector2.ZERO, Vector2(0.05, 0.05)]:
-		stick_press(60, direction.limit_length() * 0.9)
-		# Arraste também para testar direção fora da área e clamp circular.
-		stick_drag(60, direction * 3.0 if direction.length() > 0.2 else direction)
-		var expected_crouch: bool = direction.y > 0.5
-		var axis: float = Input.get_axis("move_left", "move_right")
-		check(hud.joystick.output.length() <= 1.00001 and ((axis < 0.0) if direction.x < -0.2 else ((axis > 0.0) if direction.x > 0.2 else is_zero_approx(axis))), "360° normaliza e mapeia X em " + str(direction))
-		check(Input.is_action_pressed("crouch") == expected_crouch and not Input.is_action_pressed("jump"), "360° baixo agacha e cima não pula: " + str(direction))
-		player._update_crouch(true)
-		check(player.is_crouching == expected_crouch, "colisão e estado de agachar continuam no Player: " + str(direction))
-		player.velocity = Vector2.ZERO
-		player._apply_horizontal_movement(1.0, axis, true, false)
-		var speed: float = player.max_speed * (player.crouch_speed_multiplier if expected_crouch else 1.0)
-		check(is_equal_approx(player.velocity.x, axis * speed), "diagonal usa velocidade reduzida original: " + str(direction))
-		touch(&"move_right", 60, false)
-		player._update_crouch(true)
-	_assert_neutral("tabela 360°")
-	stick_press(60, Vector2.ZERO)
-	var presses_before := crouch_presses
-	var releases_before := crouch_releases
-	for value in [0.45, 0.55, 0.45, 0.55]:
-		_drag_output_y(60, value)
-		check(not Input.is_action_pressed("crouch"), "histerese inativa não liga com Y " + str(value))
-	_drag_output_y(60, 0.60)
-	check(Input.is_action_pressed("crouch"), "Y exatamente 0,60 ativa")
-	for value in [0.55, 0.45, 0.55, 0.45]:
-		_drag_output_y(60, value)
-		check(Input.is_action_pressed("crouch"), "histerese ativa não desliga com Y " + str(value))
-	_drag_output_y(60, 0.40)
-	check(not Input.is_action_pressed("crouch") and crouch_presses == presses_before + 1 and crouch_releases == releases_before + 1, "Y exatamente 0,40 desliga sem alternâncias intermediárias")
-	hud.joystick.crouch_activate_threshold = 0.8
-	hud.joystick.crouch_release_threshold = 0.2
-	_drag_output_y(60, 0.7)
-	check(not Input.is_action_pressed("crouch"), "limiar ajustável 0,80 respeitado")
-	_drag_output_y(60, 0.85)
-	_drag_output_y(60, 0.3)
-	check(Input.is_action_pressed("crouch"), "limiar ajustável 0,20 mantém estado")
-	_drag_output_y(60, 0.2)
-	check(not Input.is_action_pressed("crouch"), "limiar ajustável 0,20 libera")
-	hud.joystick.crouch_activate_threshold = 0.6
-	hud.joystick.crouch_release_threshold = 0.4
-	stick_drag(60, Vector2.DOWN)
-	player._update_crouch(true)
-	touch(&"jump", 61, true)
-	player._update_jump_buffer(0.0)
-	check(player.is_crouching and player.jump_buffer_timer == 0.0 and not player._try_jump(true), "baixo + pulo respeita restrição de agachar do Player")
-	touch(&"jump", 61, false)
-	touch(&"move_right", 60, false)
-	player._update_crouch(true)
-	# As duas ordens de liberação de joystick e botão alternativo.
-	for release_joystick_first in [true, false]:
-		stick_press(60, Vector2.DOWN)
-		touch(&"crouch", 61, true)
-		await settle()
-		if release_joystick_first:
-			stick_drag(60, Vector2.ZERO)
-		else:
-			touch(&"crouch", 61, false)
-		check(Input.is_action_pressed("crouch") and not Input.is_action_just_released("crouch"), "liberar primeira fonte crouch preserva outra sem borda falsa")
-		if release_joystick_first:
-			touch(&"crouch", 61, false)
-		else:
-			stick_drag(60, Vector2.ZERO)
-		check(not Input.is_action_pressed("crouch"), "liberar última fonte crouch encerra estado")
-		touch(&"move_right", 60, false)
-	var key := InputEventKey.new()
-	key.physical_keycode = KEY_S
-	key.pressed = true
-	Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	stick_press(60, Vector2.DOWN)
-	touch(&"crouch", 61, true)
-	await settle()
-	hud.release_all()
-	hud.release_all()
-	Input.flush_buffered_events()
-	check(Input.is_action_pressed("crouch") and not Input.is_action_just_released("crouch") and not Input.is_action_just_pressed("crouch"), "limpeza idempotente de fontes crouch não altera bordas da tecla S")
-	key = key.duplicate()
-	key.pressed = false
-	Input.parse_input_event(key)
-	Input.flush_buffered_events()
-	touch(&"move_right", 60, false)
-	touch(&"crouch", 61, false)
-	_assert_neutral("fontes de agachamento")
-	player.velocity = Vector2.ZERO
+func _test_multiple_contacts_per_button() -> void:
+	for first in [10, 11]:
+		for action: StringName in [&"move_left", &"move_right", &"jump", &"dash", &"crouch", &"interact", &"grab"]:
+			var before: int = press_counts.get(action, 0)
+			touch(action, 10, true)
+			touch(action, 11, true)
+			await settle()
+			touch(action, first, false)
+			check(Input.is_action_pressed(action) and not Input.is_action_just_released(action), "primeiro release de dois contatos mantém " + str(action))
+			check(int(press_counts.get(action, 0)) == before + 1, "dois contatos produzem um único press de " + str(action))
+			touch(action, 21 - first, false)
+			check(not Input.is_action_pressed(action), "último contato libera " + str(action))
+	_assert_neutral("dois contatos por botão nas duas ordens")
 	await settle()
 
 
@@ -522,7 +417,7 @@ func _test_release_permutations() -> void:
 	Input.flush_buffered_events()
 	check(not Input.is_action_pressed("jump") and Input.is_action_pressed("dash"), "cancelar pulo fora da área preserva dash do outro dedo")
 	touch(&"dash", 71, false)
-	for action in [&"jump", &"dash", &"crouch", &"interact"]:
+	for action in [&"jump", &"dash", &"crouch", &"interact", &"grab"]:
 		touch(action, 70, true)
 		hud.hide()
 		_assert_neutral("ocultar HUD segurando " + str(action))
@@ -562,7 +457,7 @@ func _test_modals() -> void:
 	await settle()
 	var cancelled_drag := InputEventScreenDrag.new()
 	cancelled_drag.index = 0
-	cancelled_drag.position = hud.joystick.position
+	cancelled_drag.position = hud.buttons[&"move_left"].position
 	get_viewport().push_input(cancelled_drag, true)
 	check(not Input.is_action_pressed("move_left"), "dedo mantido durante diálogo não reativa movimento ao retornar")
 	touch(&"move_left", 0, false)
@@ -614,6 +509,8 @@ func _test_modals() -> void:
 
 
 func _test_layout_and_lifecycle() -> void:
+	# O modo automático continua oferecendo um arranjo gerado sem sobreposição.
+	hud.automatic_layout = true
 	for resolution in [Vector2i(640, 360), Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(648, 1152)]:
 		get_window().size = resolution
 		await settle()
@@ -628,18 +525,14 @@ func _test_layout_and_lifecycle() -> void:
 			fits = fits and area.encloses(Rect2(button.position - Vector2.ONE * radius, Vector2.ONE * radius * 2.0))
 			for other: TouchActionButton in list.slice(index + 1):
 				distinct = distinct and button.position.distance_to(other.position) > radius + (other.base_diameter * 0.5 + other.touch_padding) * other.scale.x
-		var joystick_extent: float = hud.joystick.get_extent() * hud.joystick.scale.x
-		fits = fits and area.encloses(Rect2(hud.joystick.position - Vector2.ONE * joystick_extent, Vector2.ONE * joystick_extent * 2.0))
-		for button: TouchActionButton in list:
-			var radius: float = (button.base_diameter * 0.5 + button.touch_padding) * button.scale.x
-			distinct = distinct and button.position.distance_to(hud.joystick.position) > radius + joystick_extent
 		check(fits and distinct, "botões dentro da viewport e separados em " + str(resolution))
 		touch(&"move_right", 0, true)
 		hud._layout()
 		Input.flush_buffered_events()
-		check(not Input.is_action_pressed("move_right") and hud.joystick.finger_index == -1, "recalcular layout não conserva deslocamento em " + str(resolution))
+		check(not Input.is_action_pressed("move_right") and hud.buttons[&"move_right"].finger_index == -1, "recalcular layout não conserva deslocamento em " + str(resolution))
 		touch(&"move_right", 0, false)
 	get_window().size = Vector2i(1152, 648)
+	hud.automatic_layout = false
 	await settle()
 	touch(&"move_right", 0, true)
 	check(Input.is_action_pressed("move_right"), "prepara entrada para troca de cena")
@@ -719,6 +612,27 @@ func _test_shared_physical_action() -> void:
 	check(Input.is_action_pressed("jump"), "soltar tecla física preserva dedo da mesma ação")
 	touch(&"jump", 1, false)
 	check(not Input.is_action_pressed("jump"), "último dedo solta ação compartilhada")
+	for binding in [[&"move_right", KEY_D], [&"crouch", KEY_S]]:
+		var action: StringName = binding[0]
+		key = InputEventKey.new()
+		key.physical_keycode = binding[1]
+		key.pressed = true
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		touch(action, 1, true)
+		touch(action, 2, true)
+		await settle()
+		hud.release_all()
+		hud.release_all()
+		Input.flush_buffered_events()
+		check(Input.is_action_pressed(action) and not Input.is_action_just_released(action) and not Input.is_action_just_pressed(action), "limpeza dupla com dois dedos preserva tecla e bordas de " + str(action))
+		key = key.duplicate()
+		key.pressed = false
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+		check(not Input.is_action_pressed(action), "última tecla libera " + str(action))
+		touch(action, 1, false)
+		touch(action, 2, false)
 
 
 func _test_devices() -> void:
@@ -738,8 +652,19 @@ func _test_devices() -> void:
 	InputDeviceManager._set_device("mobile")
 	hud.refresh_context()
 	check(hud.buttons_root.visible, "touch disponível sem controle")
+	var fake_touch := InputEventScreenTouch.new()
+	fake_touch.device = InputEvent.DEVICE_ID_EMULATION
+	fake_touch.index = 19
+	fake_touch.pressed = true
+	fake_touch.position = hud.buttons[&"jump"].position
+	get_viewport().push_input(fake_touch, true)
+	Input.flush_buffered_events()
+	check(not Input.is_action_pressed("jump"), "touch emulado fora do teste debug não duplica toque físico")
+	fake_touch = fake_touch.duplicate()
+	fake_touch.pressed = false
+	get_viewport().push_input(fake_touch, true)
 	var bindings := InputMap.action_get_events("interact")
-	stick_press(15, Vector2.RIGHT)
+	touch(&"move_right", 15, true)
 	touch(&"jump", 16, true)
 	var joy := InputEventJoypadMotion.new()
 	joy.device = 0
@@ -747,7 +672,7 @@ func _test_devices() -> void:
 	joy.axis_value = -0.8
 	Input.parse_input_event(joy)
 	Input.flush_buffered_events()
-	check(not hud.buttons_root.visible and hud.joystick.finger_index == -1 and Input.is_action_pressed("move_left") and not Input.is_action_pressed("move_right") and not Input.is_action_pressed("jump"), "usar gamepad solta joystick e botão preservando somente entrada física")
+	check(not hud.buttons_root.visible and hud.buttons[&"move_right"].finger_index == -1 and Input.is_action_pressed("move_left") and not Input.is_action_pressed("move_right") and not Input.is_action_pressed("jump"), "usar gamepad solta direção e botão preservando somente entrada física")
 	joy = joy.duplicate()
 	joy.axis_value = 0.0
 	Input.parse_input_event(joy)
@@ -813,10 +738,46 @@ func _test_hud_teardown() -> void:
 	touch(&"crouch", 2, true)
 	hud.free()
 	Input.flush_buffered_events()
-	for action in [&"move_left", &"move_right", &"jump", &"dash", &"crouch", &"interact", &"pause"]:
+	for action in [&"move_left", &"move_right", &"jump", &"dash", &"crouch", &"interact", &"grab", &"pause"]:
 		check(not Input.is_action_pressed(action), "destruir HUD encerra fonte " + str(action))
 	InputDeviceManager._create_touch_controls()
 	hud = InputDeviceManager.touch_controls
 	await settle()
 	check(InputDeviceManager.get_child_count() == 1 and hud.buttons_root.visible, "nova sessão do HUD é única e disponível")
 	_assert_neutral("HUD reconstruído sem pressionamentos anteriores")
+
+
+func _test_shared_visual_source() -> void:
+	check(hud.scene_file_path == "res://ui/touch_controls/touch_controls_layout.tscn", "autoload usa a própria cena editada na prévia")
+	check(not hud.has_node("LevelPreview"), "HUD em runtime não instancia cenário ilustrativo")
+	var original := preload("res://ui/touch_controls/touch_controls_layout.tscn").instantiate()
+	var legacy := preload("res://ui/touch_controls/touch_controls.tscn").instantiate()
+	for action: StringName in hud.buttons:
+		var button: TouchActionButton = hud.buttons[action]
+		var source: TouchActionButton = original.find_child(str(button.name), true, false)
+		var compatible: TouchActionButton = legacy.find_child(str(button.name), true, false)
+		check(source.transform == compatible.transform and source.caption == compatible.caption, "caminho antigo herda definição compartilhada de " + str(action))
+		check(hud._authored_transforms[action] == source.transform, "transformação editada chega intacta ao HUD: " + str(action))
+	original.free()
+	legacy.free()
+	# Empacota uma edição em memória e verifica que _ready/_layout não a desfazem.
+	var edited := preload("res://ui/touch_controls/touch_controls_layout.tscn").instantiate()
+	var edited_jump: TouchActionButton = edited.get_node("Controls/ActionButtons/JumpButton")
+	edited_jump.position = Vector2(900, 480)
+	edited_jump.scale = Vector2(1.25, 1.25)
+	edited_jump.caption = "Pulo compartilhado"
+	var packed := PackedScene.new()
+	check(packed.pack(edited) == OK, "empacota edição de posição, escala e legenda")
+	edited.free()
+	for copy in range(2):
+		var instance := packed.instantiate()
+		add_child(instance)
+		var jump: TouchActionButton = instance.buttons[&"jump"]
+		check(instance._authored_transforms[&"jump"].origin == Vector2(900, 480) and jump.caption == "Pulo compartilhado", "instância reutiliza posição e legenda editadas")
+		for size in [Vector2(1152, 648), Vector2(640, 360), Vector2(2400, 1080)]:
+			instance._last_layout = Rect2(Vector2.ZERO, size)
+			instance._layout_authored()
+			var factor := minf(1.0, minf(size.x / 1152.0, size.y / 648.0))
+			check(jump.scale.is_equal_approx(Vector2.ONE * 1.25 * factor), "escala editada sobrevive ao layout responsivo")
+			check(jump.position.is_equal_approx(size + (Vector2(900, 480) - Vector2(1152, 648)) * factor), "posição editada mantém âncora na resolução " + str(size))
+		instance.free()

@@ -43,7 +43,7 @@ func _ready() -> void:
 func _create_touch_controls() -> void:
 	if is_instance_valid(touch_controls):
 		return
-	touch_controls = preload("res://ui/touch_controls/touch_controls.tscn").instantiate()
+	touch_controls = preload("res://ui/touch_controls/touch_controls_layout.tscn").instantiate()
 	add_child(touch_controls)
 
 

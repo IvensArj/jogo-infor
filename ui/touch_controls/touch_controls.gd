@@ -1,21 +1,30 @@
+@tool
 extends CanvasLayer
 
-@export_group("Layout em unidades da viewport")
+@export_group("Layout compartilhado")
+## No padrão, posição e escala dos nós são a fonte de verdade.
+@export var automatic_layout: bool = false
+@export var layout_reference_size: Vector2 = Vector2(1152, 648)
+@export_group("Layout automático opcional")
 @export_range(56.0, 140.0, 1.0) var button_size: float = 84.0
 @export_range(1.0, 1.5, 0.05) var jump_size_multiplier: float = 1.2
-@export_range(0.6, 1.5, 0.05) var joystick_scale: float = 1.0
-@export_range(0.2, 1.0, 0.05) var opacity: float = 0.8
+@export_range(0.6, 1.5, 0.05) var direction_size_multiplier: float = 1.0
 @export_range(8.0, 64.0, 1.0) var margin: float = 24.0
 @export_range(16.0, 48.0, 1.0) var spacing: float = 24.0
-@export var joystick_offset: Vector2 = Vector2.ZERO
+@export var directions_offset: Vector2 = Vector2.ZERO
 @export var actions_offset: Vector2 = Vector2.ZERO
 @export var pause_offset: Vector2 = Vector2.ZERO
+@export_group("Aparência e área segura")
+@export_range(0.2, 1.0, 0.05) var opacity: float = 1.0
 @export var respect_safe_area: bool = true
+@export_group("Prévia no editor")
+@export var editor_show_background: bool = true
+@export var editor_background_position: Vector2 = Vector2.ZERO
+@export var editor_preview_visible: bool = true
 @export_group("Desenvolvimento")
 @export var show_debug_values: bool = true
 
 @onready var buttons_root: Node2D = $Controls
-@onready var joystick: TouchVirtualJoystick = $Controls/JoystickContainer/VirtualJoystick
 var buttons: Dictionary = {}
 var _actor: Node2D
 var _interactor: Interactor
@@ -23,6 +32,11 @@ var _scene: Node
 var _active: bool = false
 var _focused: bool = true
 var _captures: Dictionary = {}
+var _authored_transforms: Dictionary = {}
+var _authored_modulate: Color
+var _editor_background: Node2D
+var _editor_geometry: Array = []
+var _movement_contacts: Dictionary = {}
 var _mouse_captured: bool = false
 var _last_active_frame: int = -1
 var _last_layout: Rect2
@@ -30,15 +44,31 @@ var _layout_settings: Array = []
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	buttons_root.hide()
-	for button: TouchActionButton in $Controls/ActionButtons.get_children():
+	_authored_modulate = buttons_root.modulate
+	if not Engine.is_editor_hint():
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		buttons_root.hide()
+	var controls: Array[Node] = $Controls/DirectionButtons.get_children()
+	controls.append_array($Controls/ActionButtons.get_children())
+	controls.append($Controls/PauseButton)
+	for button: TouchActionButton in controls:
 		buttons[button.input_action] = button
-		button.set_input_router(self)
-	var pause_button: TouchActionButton = $Controls/PauseButton
-	buttons[pause_button.input_action] = pause_button
-	pause_button.set_input_router(self)
-	joystick.set_input_router(self)
+		_authored_transforms[button.input_action] = button.global_transform
+		if not Engine.is_editor_hint():
+			button.contacts_cleared.connect(_forget_component)
+	if Engine.is_editor_hint():
+		return
+	# F6 nesta mesma cena abre o laboratório; a instância do autoload é única.
+	if get_parent() == get_tree().root:
+		if OS.is_debug_build():
+			InputDeviceManager.set_touch_test_mode(true)
+		get_tree().change_scene_to_file.call_deferred("res://scenes/levels/systems_test_entry.tscn")
+		set_process(false)
+		set_process_input(false)
+		return
+	# Este sinal precede _input: uma interface pode consumir o release na árvore.
+	# Só libera contatos existentes; nunca inicia ações nem chama flush da fila.
+	get_window().window_input.connect(_on_window_input)
 	InputDeviceManager.presentation_changed.connect(refresh_context)
 	DialogueManager.dialogue_started.connect(refresh_context)
 	DialogueManager.dialogue_finished.connect(refresh_context)
@@ -52,16 +82,31 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if Engine.is_editor_hint():
+		buttons_root.visible = editor_preview_visible
+		_update_editor_background()
+		var geometry: Array = []
+		for button: TouchActionButton in buttons.values():
+			geometry.append([button.global_transform, button.base_diameter, button.touch_padding])
+		if geometry != _editor_geometry:
+			_editor_geometry = geometry
+			update_configuration_warnings()
+		# Nunca grave transformações calculadas sobre os nós editáveis.
+		return
 	refresh_context()
 	if _safe_rect() != _last_layout or _settings() != _layout_settings:
 		_layout()
 	$Controls/Diagnostics.visible = _active and show_debug_values and InputDeviceManager.touch_test_mode
 	if $Controls/Diagnostics.visible:
-		$Controls/Diagnostics.text = "X %+.2f  Y %+.2f | agachar %s | dedo %d" % [joystick.output.x, joystick.output.y, "sim" if Input.is_action_pressed("crouch") else "não", joystick.finger_index]
+		var held: Array[String] = []
+		for action: StringName in buttons:
+			if buttons[action].is_pressed():
+				held.append(str(action))
+		$Controls/Diagnostics.text = "Touch: " + (", ".join(held) if not held.is_empty() else "neutro")
 
 
 func refresh_context() -> void:
-	if not is_node_ready():
+	if Engine.is_editor_hint() or not is_node_ready():
 		return
 	var scene := get_tree().current_scene
 	var actor := get_tree().get_first_node_in_group("Player") as Node2D
@@ -74,7 +119,7 @@ func refresh_context() -> void:
 	var should_show := (
 		visible and _focused and actor != null and InputDeviceManager.wants_touch_controls()
 		and not get_tree().paused and not SaveManager.is_loading()
-		and not DialogueManager.blocks_interaction()
+		and not DialogueManager.blocks_interaction() and not GameplayContext.controls_blocked(actor)
 	)
 	if should_show != _active:
 		if not should_show:
@@ -119,12 +164,13 @@ func _update_interaction() -> void:
 
 
 func release_all() -> void:
+	if Engine.is_editor_hint():
+		return
 	# Mantém a posse de contatos antigos apenas para consumir seus arrastes.
 	# Um novo press com o mesmo índice inicia outra vida de toque.
 	for contact: Vector2i in _captures:
 		_captures[contact] = null
-	if is_instance_valid(joystick):
-		joystick.release_touch()
+	_movement_contacts.clear()
 	for button: TouchActionButton in buttons.values():
 		if is_instance_valid(button):
 			button.release_touch()
@@ -134,18 +180,39 @@ func _release_finger(index: int, device: int = 0) -> void:
 	var key := Vector2i(device, index)
 	var component: Variant = _captures.get(key)
 	_captures.erase(key)
+	_movement_contacts.erase(key)
 	if is_instance_valid(component):
-		component.release_touch()
+		component.end_touch(key)
 
 
-func owns_touch(component: Node, index: int, device: int = 0) -> bool:
-	return _active and index >= 0 and _captures.get(Vector2i(device, index)) == component
+func _forget_component(component: TouchActionButton) -> void:
+	for key: Vector2i in _captures:
+		if _captures[key] == component:
+			_captures[key] = null
+			_movement_contacts.erase(key)
+
+
+func _on_window_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and (event.canceled or not event.pressed):
+		var key := Vector2i(event.device, event.index)
+		if _captures.has(key):
+			var component: Variant = _captures[key]
+			# Mantém um marcador até _input consumir este release. Caso outra UI
+			# o consuma primeiro, o próximo press substitui o marcador sem ação.
+			_captures[key] = null
+			_movement_contacts.erase(key)
+			if is_instance_valid(component):
+				component.end_touch(key)
 
 
 func guard_input(event: InputEvent) -> void:
-	# Último filho executa antes dos componentes. Só captura/cancela contatos;
-	# os componentes e TouchActionSource são os únicos emissores de ações.
+	# Um único receptor inicia, move e encerra cada contato. Botões não recebem
+	# _input e não há captura nativa paralela ou dependência da ordem dos filhos.
 	if event is InputEventScreenTouch:
+		if event.device == InputEvent.DEVICE_ID_EMULATION and not InputDeviceManager.touch_test_mode:
+			return
+		if event.index < 0:
+			return
 		var key := Vector2i(event.device, event.index)
 		if event.canceled:
 			if _captures.has(key):
@@ -154,7 +221,7 @@ func guard_input(event: InputEvent) -> void:
 			return
 		if event.pressed:
 			var existing: Variant = _captures.get(key)
-			if is_instance_valid(existing) and existing.finger_index == event.index:
+			if is_instance_valid(existing) and existing.has_touch(key):
 				# Press duplicado na mesma vida de contato não recria a ação.
 				get_viewport().set_input_as_handled()
 				return
@@ -166,20 +233,30 @@ func guard_input(event: InputEvent) -> void:
 			var component := _component_at(event.position)
 			if component == null:
 				return
-			if component.finger_index != -1:
-				_captures[key] = null
-				get_viewport().set_input_as_handled()
-			else:
-				_captures[key] = component
-				if component is TouchActionButton:
-					component.finger_index = event.index
-					component.finger_device = event.device
+			_captures[key] = component
+			if component.input_action in [&"move_left", &"move_right"]:
+				_movement_contacts[key] = true
+			component.begin_touch(key)
+			get_viewport().set_input_as_handled()
 		elif _captures.has(key):
 			_release_finger(event.index, event.device)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var key := Vector2i(event.device, event.index)
-		if _captures.has(key) and _captures[key] == null:
+		if _captures.has(key):
+			var current: Variant = _captures[key]
+			if _active and _movement_contacts.has(key):
+				var next := _direction_at(event.position)
+				if current != next:
+					_captures[key] = next
+					if is_instance_valid(current):
+						current.end_touch(key)
+					if is_instance_valid(next):
+						next.begin_touch(key)
+			elif is_instance_valid(current) and not current.contains_point(event.position):
+				# Sair de uma ação cancela só este contato, sem ativar a vizinha.
+				_captures[key] = null
+				current.end_touch(key)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouse:
 		_guard_mouse(event)
@@ -200,17 +277,22 @@ func _guard_mouse(event: InputEventMouse) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		if _captures.has(Vector2i(event.device, event.index)):
-			get_viewport().set_input_as_handled()
+	if not Engine.is_editor_hint():
+		guard_input(event)
 
 
 func _component_at(point: Vector2) -> Node2D:
 	for button: TouchActionButton in buttons.values():
 		if button.available and button.contains_point(point):
 			return button
-	if joystick.contains_point(point):
-		return joystick
+	return null
+
+
+func _direction_at(point: Vector2) -> TouchActionButton:
+	for action: StringName in [&"move_left", &"move_right"]:
+		var button: TouchActionButton = buttons[action]
+		if button.contains_point(point):
+			return button
 	return null
 
 
@@ -219,6 +301,8 @@ func _over_controls(point: Vector2) -> bool:
 
 
 func _notification(what: int) -> void:
+	if Engine.is_editor_hint():
+		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_focused = false
 		_mouse_captured = false
@@ -228,14 +312,35 @@ func _notification(what: int) -> void:
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		_focused = true
 		refresh_context()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_PAUSED]:
+		if is_node_ready():
+			release_all()
+
+
+func _update_editor_background() -> void:
+	if editor_show_background and not is_instance_valid(_editor_background):
+		# Ajuda visual sem owner: nunca é salva no HUD nem carregada no jogo.
+		var packed := load("res://scenes/levels/systems_test_level.tscn") as PackedScene
+		_editor_background = packed.instantiate() as Node2D
+		add_child(_editor_background)
+		move_child(_editor_background, 0)
+	if is_instance_valid(_editor_background):
+		_editor_background.visible = editor_show_background
+		_editor_background.position = editor_background_position
 
 
 func _safe_rect() -> Rect2:
+	if Engine.is_editor_hint():
+		return Rect2(Vector2.ZERO, layout_reference_size.max(Vector2(320, 180)))
 	return SafeAreaLayout.viewport_rect(get_viewport()) if respect_safe_area else get_viewport().get_visible_rect()
 
 
 func _settings() -> Array:
-	return [button_size, jump_size_multiplier, joystick_scale, opacity, margin, spacing, joystick_offset, actions_offset, pause_offset, joystick.get_extent()]
+	var settings: Array = [automatic_layout, layout_reference_size, button_size, jump_size_multiplier, direction_size_multiplier, opacity, margin, spacing, directions_offset, actions_offset, pause_offset]
+	for button: TouchActionButton in buttons.values():
+		settings.append(Vector2(button.base_diameter, button.touch_padding))
+		settings.append(button.screen_anchor)
+	return settings
 
 
 func _layout() -> void:
@@ -244,33 +349,62 @@ func _layout() -> void:
 	release_all()
 	_last_layout = _safe_rect()
 	_layout_settings = _settings()
-	var touch_extent := joystick.get_extent() * joystick_scale
-	var jump_extent: float = (40.0 + buttons[&"jump"].touch_padding) * button_size / 80.0 * jump_size_multiplier
-	var step := button_size + spacing
-	var required := Vector2(2.0 * margin + 2.0 * touch_extent + 2.0 * jump_extent + 1.2 * step + 80.0, 2.0 * margin + 2.0 * jump_extent + 2.65 * step)
+	if not automatic_layout:
+		_layout_authored()
+		return
+	var normal_extent := 0.0
+	for button: TouchActionButton in buttons.values():
+		normal_extent = maxf(normal_extent, (0.5 + button.touch_padding / button.base_diameter) * button_size)
+	var direction_extent := normal_extent * direction_size_multiplier
+	var jump_extent := normal_extent * jump_size_multiplier
+	var step := maxf(button_size, 2.0 * normal_extent) + spacing
+	var direction_step := 2.0 * direction_extent + spacing
+	var required := Vector2(2.0 * margin + 2.0 * direction_extent + direction_step + 2.0 * jump_extent + 2.3 * step + spacing, 2.0 * margin + 2.0 * jump_extent + 2.65 * step)
 	var factor := minf(1.0, minf(_last_layout.size.x / required.x, _last_layout.size.y / required.y))
 	var right: float = _last_layout.end.x - (margin + jump_extent) * factor
 	var bottom: float = _last_layout.end.y - (margin + jump_extent) * factor
 	var positions := {
+		&"move_left": Vector2(_last_layout.position.x + (margin + direction_extent) * factor, _last_layout.end.y - (margin + direction_extent) * factor),
+		&"move_right": Vector2(_last_layout.position.x + (margin + direction_extent + direction_step) * factor, _last_layout.end.y - (margin + direction_extent) * factor),
 		&"jump": Vector2(right, bottom),
 		&"crouch": Vector2(right - 1.2 * step * factor, bottom),
 		&"dash": Vector2(right - 0.9 * step * factor, bottom - 1.1 * step * factor),
 		&"interact": Vector2(right, bottom - 1.85 * step * factor),
+		&"grab": Vector2(right - 2.25 * step * factor, bottom - 0.9 * step * factor),
 		&"pause": Vector2(right, _last_layout.position.y + (margin + jump_extent) * factor)
 	}
 	for action: StringName in buttons:
 		var button: TouchActionButton = buttons[action]
 		var multiplier := jump_size_multiplier if action == &"jump" else 1.0
+		if action in [&"move_left", &"move_right"]:
+			multiplier = direction_size_multiplier
 		button.scale = Vector2.ONE * button_size / button.base_diameter * multiplier * factor
 		var offset := pause_offset if action == &"pause" else actions_offset
+		if action in [&"move_left", &"move_right"]:
+			offset = directions_offset
 		var extent := (button.base_diameter * 0.5 + button.touch_padding) * button.scale.x
 		button.position = _clamp_center(positions[action] + offset * factor, extent)
-	joystick.scale = Vector2.ONE * joystick_scale * factor
-	var center := Vector2(_last_layout.position.x + (margin + touch_extent) * factor, _last_layout.end.y - (margin + touch_extent) * factor)
-	joystick.position = _clamp_center(center + joystick_offset * factor, touch_extent * factor)
+	_layout_diagnostics()
+
+
+func _layout_diagnostics() -> void:
 	$Controls/Diagnostics.position = Vector2(_last_layout.get_center().x - 220.0, _last_layout.end.y - 44.0)
 	$Controls/Diagnostics.size = Vector2(440, 24)
-	buttons_root.modulate.a = opacity
+	buttons_root.modulate = _authored_modulate * Color(1, 1, 1, opacity)
+
+
+func _layout_authored() -> void:
+	var reference := layout_reference_size.max(Vector2(1, 1))
+	var factor := minf(1.0, minf(_last_layout.size.x / reference.x, _last_layout.size.y / reference.y))
+	for action: StringName in buttons:
+		var button: TouchActionButton = buttons[action]
+		var authored: Transform2D = _authored_transforms[action]
+		var anchor := button.screen_anchor.clamp(Vector2.ZERO, Vector2.ONE)
+		var center := _last_layout.position + _last_layout.size * anchor + (authored.origin - reference * anchor) * factor
+		var scale_value := authored.get_scale() * factor
+		var extent := (button.base_diameter * 0.5 + button.touch_padding) * maxf(absf(scale_value.x), absf(scale_value.y))
+		button.global_transform = Transform2D(authored.get_rotation(), scale_value, authored.get_skew(), _clamp_center(center, extent))
+	_layout_diagnostics()
 
 
 func _clamp_center(center: Vector2, extent: float) -> Vector2:
@@ -279,3 +413,16 @@ func _clamp_center(center: Vector2, extent: float) -> Vector2:
 
 func _exit_tree() -> void:
 	release_all()
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	var list: Array = buttons.values()
+	for index in range(list.size()):
+		var button: TouchActionButton = list[index]
+		var radius := (button.base_diameter * 0.5 + button.touch_padding) * maxf(absf(button.global_scale.x), absf(button.global_scale.y))
+		for other: TouchActionButton in list.slice(index + 1):
+			var other_radius := (other.base_diameter * 0.5 + other.touch_padding) * maxf(absf(other.global_scale.x), absf(other.global_scale.y))
+			if button.global_position.distance_to(other.global_position) < radius + other_radius - 0.1:
+				warnings.append("Áreas de toque sobrepostas: %s / %s. Ajuste as posições na cena compartilhada." % [button.name, other.name])
+	return warnings

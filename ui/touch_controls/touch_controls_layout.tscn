@@ -1,0 +1,89 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c1v6vs66hv1i6" path="res://ui/touch_controls/touch_controls.gd" id="1"]
+[ext_resource type="Script" uid="uid://cosknnvlk374l" path="res://ui/touch_controls/touch_action_button.gd" id="2"]
+
+[node name="TouchControlsPreview" type="CanvasLayer" unique_id=1291790958]
+layer = 10
+script = ExtResource("1")
+editor_background_position = Vector2(255, 171)
+
+[node name="Controls" type="Node2D" parent="." unique_id=1633379834]
+modulate = Color(1, 1, 1, 0.8)
+
+[node name="DirectionButtons" type="Node2D" parent="Controls" unique_id=2050037641]
+
+[node name="LeftButton" type="Node2D" parent="Controls/DirectionButtons" unique_id=1528143712]
+position = Vector2(74.4, 573.6)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"move_left"
+caption = "←"
+screen_anchor = Vector2(0, 1)
+
+[node name="RightButton" type="Node2D" parent="Controls/DirectionButtons" unique_id=1216080647]
+position = Vector2(224.4, 573.6)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"move_right"
+caption = "→"
+screen_anchor = Vector2(0, 1)
+
+[node name="ActionButtons" type="Node2D" parent="Controls" unique_id=1491868127]
+
+[node name="JumpButton" type="Node2D" parent="Controls/ActionButtons" unique_id=855896748]
+position = Vector2(1072, 568)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"jump"
+caption = "Pular"
+screen_anchor = Vector2(1, 1)
+
+[node name="DashButton" type="Node2D" parent="Controls/ActionButtons" unique_id=146811415]
+position = Vector2(902, 407)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"dash"
+caption = "Dash"
+screen_anchor = Vector2(1, 1)
+
+[node name="CrouchButton" type="Node2D" parent="Controls/ActionButtons" unique_id=37921721]
+position = Vector2(928, 568)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"crouch"
+caption = "Agachar"
+screen_anchor = Vector2(1, 1)
+
+[node name="InteractButton" type="Node2D" parent="Controls/ActionButtons" unique_id=918198611]
+position = Vector2(1088, 416)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"interact"
+caption = "Interagir"
+screen_anchor = Vector2(1, 1)
+
+[node name="GrabButton" type="Node2D" parent="Controls/ActionButtons"]
+position = Vector2(750, 407)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"grab"
+caption = "Agarrar"
+screen_anchor = Vector2(1, 1)
+
+[node name="PauseButton" type="Node2D" parent="Controls" unique_id=2099106297]
+position = Vector2(1067.52, 84.48)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"pause"
+caption = "Ⅱ"
+screen_anchor = Vector2(1, 0)
+
+[node name="Diagnostics" type="Label" parent="Controls" unique_id=824233911]
+visible = false
+offset_left = 356.0
+offset_top = 604.0
+offset_right = 796.0
+offset_bottom = 628.0
+theme_override_colors/font_color = Color(0.8, 0.92, 1, 1)
+horizontal_alignment = 1

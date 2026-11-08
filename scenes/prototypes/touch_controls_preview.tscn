@@ -1,4 +1,3 @@
-[gd_scene load_steps=2 format=3]
-[ext_resource type="Script" path="res://scenes/prototypes/touch_controls_preview.gd" id="1"]
-[node name="TouchControlsPreview" type="Node"]
-script = ExtResource("1")
+[gd_scene format=3 uid="uid://rhatyuvob008"]
+[ext_resource type="PackedScene" path="res://ui/touch_controls/touch_controls_layout.tscn" id="layout"]
+[node name="TouchControlsPreview" instance=ExtResource("layout")]
