@@ -1,5 +1,7 @@
 # Organização e construção de fases
 
+Consulte primeiro [estrutura atual](estrutura-atual.md) para a árvore atualizada, cenas canônicas, entrada por Marker2D e comando único de testes. A organização abaixo detalha as responsabilidades e conserva referências históricas.
+
 A organização segue responsabilidades, com cenas e scripts específicos juntos.
 Ela permite trabalhar por componente sem separar artificialmente todos os scripts
 de todas as cenas. Use nomes em inglês e snake_case para arquivos novos.
@@ -134,3 +136,7 @@ caminhos das fases existentes em saves v1 e v2. Menu, fase original e demo
 iniciaram em headless por 10 frames com saída 0. As mensagens [SAVE] de erro
 da suíte são esperadas nas falhas simuladas. Controles físicos, navegação visual
 e montagem manual no editor continuam exigindo verificação manual.
+
+## Câmera por cômodo e cutscenes
+
+Use uma instância de `gameplay/camera/camera.tscn` por fase. Zonas, enquadramentos, presets e sequências estão descritos em [câmera modular](camera-modular.md), com exemplo editável em `scenes/levels/camera_demo.tscn`.

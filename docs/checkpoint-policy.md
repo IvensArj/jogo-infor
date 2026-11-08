@@ -1,17 +1,12 @@
 # Política futura de checkpoints
 
+> Atualização: a demo já implementa retorno simples à entrada da fase e recuperação ao sair dos limites do Player. Save e carga preservam o progresso, mas não restauram coordenadas arbitrárias do Player, inclusive nos arquivos legados. O texto abaixo registra a proposta anterior para checkpoints intermediários; essa extensão continua futura. Consulte `docs/salvamento.md` para o comportamento atual.
+
 ## Situação atual e escopo
 
-Este documento é uma proposta, não uma proteção implementada. O
-[SaveManager](../systems/save/save_manager.gd) continua gravando a posição global
-atual do jogador no JSON v2 e restaurando essa posição ao continuar. O formato,
-a leitura de v1, o backup, a validação e o rollback não foram alterados nesta tarefa.
-Consulte [salvamento](salvamento.md) para os contratos atuais.
+A demo já retorna à entrada segura da fase ao carregar, inclusive saves legados, mantendo o progresso. O Player recupera quedas fora de `recovery_bounds`. A entrada pode ser indicada por `spawn_point` (Marker2D); sem ele é usada a posição inicial do Player. Configure a entrada livre de sólidos. O formato v2 e a leitura de v1 permanecem compatíveis.
 
-**Risco ainda existente:** salvar pelo menu dentro de uma seção difícil permite
-retornar àquela posição, inclusive em plataformas temporárias, quedas ou estados
-de puzzle não persistidos. A pausa verdadeira impede a queda enquanto o menu
-está aberto, mas não transforma essa posição em um ponto de retorno seguro.
+As seções seguintes são uma proposta de checkpoints intermediários, ainda não implementados. Consulte [salvamento](salvamento.md) para o contrato atual.
 
 ## Separação dos dados
 

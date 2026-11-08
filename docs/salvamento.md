@@ -1,6 +1,8 @@
 # Salvamento e restauração
 
-O sistema persiste a cena, a posição global do jogador e o progresso do mundo em JSON. A implementação está em [SaveManager](../systems/save/save_manager.gd) e [GameState](../systems/progress/game_state.gd).
+O sistema persiste a cena, o ponto de retorno e o progresso do mundo em JSON. A implementação está em [SaveManager](../systems/save/save_manager.gd) e [GameState](../systems/progress/game_state.gd).
+
+O Player da demo salva e restaura a entrada inicial da fase (`safe_spawn`), preservando itens, eventos e flags. Coordenadas de saves v1/v2 antigos também retornam à entrada; a leitura não regrava esses arquivos. Isso evita carregar em queda ou recriar o jogador em pé dentro de um túnel. Corpos de teste/componentes sem essa API conservam a restauração de coordenadas. A entrada deve ficar livre de sólidos; `recovery_bounds`, relativo a ela, define os limites para recuperação automática após quedas. Ao recuperar, velocidade, postura, dash e recursos de salto são reiniciados.
 
 ## O que foi corrigido
 
