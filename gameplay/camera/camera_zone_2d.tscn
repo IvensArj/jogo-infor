@@ -1,0 +1,7 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://gameplay/camera/camera_zone_2d.gd" id="1"]
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera_shot_2d.tscn" id="2"]
+[node name="CameraZone" type="Node2D" node_paths=PackedStringArray("shot")]
+script = ExtResource("1")
+shot = NodePath("Shot")
+[node name="Shot" parent="." instance=ExtResource("2")]

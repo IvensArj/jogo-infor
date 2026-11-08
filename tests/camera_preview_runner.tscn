@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://tests/preview_camera.gd" id="1"]
+[node name="CameraPreview" type="Node"]
+script = ExtResource("1")

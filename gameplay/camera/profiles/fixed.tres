@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CameraProfile2D" format=3]
+
+[ext_resource type="Script" path="res://gameplay/camera/camera_profile_2d.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+look_ahead_limit = 0.0
+stabilize_jumps = false

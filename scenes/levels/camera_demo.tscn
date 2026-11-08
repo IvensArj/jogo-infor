@@ -1,0 +1,501 @@
+[gd_scene format=3 uid="uid://p40ofoimsf38"]
+
+[ext_resource type="PackedScene" uid="uid://cqyn8n78hqb72" path="res://gameplay/camera/camera.tscn" id="Camera"]
+[ext_resource type="Resource" path="res://gameplay/camera/profiles/corridor.tres" id="Corridor"]
+[ext_resource type="Script" uid="uid://dxyq65temt6o0" path="res://systems/dialogue/data/dialogue_data.gd" id="Dialogue"]
+[ext_resource type="PackedScene" uid="uid://bs06gc300x6tx" path="res://ui/dialogue/dialogue_ui.tscn" id="DialogueUI"]
+[ext_resource type="Script" uid="uid://cxjbnqvl312fl" path="res://systems/interaction/effects/interaction_effect.gd" id="Effect"]
+[ext_resource type="Script" uid="uid://coueymhloxmji" path="res://systems/dialogue/data/dialogue_line.gd" id="Line"]
+[ext_resource type="PackedScene" uid="uid://dt7mgt15prhgh" path="res://ui/pause_menu/pause_menu.tscn" id="Pause"]
+[ext_resource type="PackedScene" uid="uid://cadhptthj1uij" path="res://gameplay/player/player.tscn" id="Player"]
+[ext_resource type="Script" uid="uid://3806rgo1l2qd" path="res://gameplay/camera/camera_sequence_2d.gd" id="Sequence"]
+[ext_resource type="Script" uid="uid://b1srqqmgab1ab" path="res://gameplay/camera/camera_shot_2d.gd" id="Shot"]
+[ext_resource type="Script" uid="uid://bngeetkp4f10e" path="res://systems/interaction/effects/start_camera_sequence_effect.gd" id="Start"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/event_trigger/event_trigger.tscn" id="Trigger"]
+[ext_resource type="Resource" path="res://gameplay/camera/profiles/vertical.tres" id="Vertical"]
+[ext_resource type="Script" uid="uid://bq341cjpgxf5a" path="res://gameplay/camera/camera_zone_2d.gd" id="Zone"]
+
+[sub_resource type="RectangleShape2D" id="Floor"]
+size = Vector2(4480, 40)
+
+[sub_resource type="Resource" id="StartEffect"]
+script = ExtResource("Start")
+sequence_path = NodePath("../Tour")
+
+[sub_resource type="Resource" id="Line"]
+script = ExtResource("Line")
+speaker = "Guia"
+text = "Esta porta fica em outro cômodo da mesma cena. A sequência pode animar personagens, percorrer caminhos e aguardar diálogos antes de devolver o controle."
+
+[sub_resource type="Resource" id="Dialogue"]
+script = ExtResource("Dialogue")
+lines = Array[ExtResource("Line")]([SubResource("Line")])
+
+[sub_resource type="Curve2D" id="Path"]
+_data = {
+"points": PackedVector2Array(0, 0, -160, -80, 2936, -168, 0.55586624, -206.28902, -0.55586624, 206.28902, 1408, -32, 0, 0, 0, 0, 2736, 88, 256.05267, 142.39674, -256.05267, -142.39674, 1760, 336)
+}
+point_count = 4
+
+[sub_resource type="Animation" id="TourAnimation"]
+resource_name = "cutscene"
+length = 6.0
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.05, 1.4, 4.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [NodePath("DoorView"), 1.0],
+"method": &"move_to_path"
+}, {
+"args": [2.4],
+"method": &"travel_path"
+}, {
+"args": [],
+"method": &"wait_for_dialogue"
+}]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:camera_zoom")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1, 3.8, 6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 1.15, 0.9, 1.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("../Guide:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(1.4, 3.8),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(1870, 510), Vector2(2100, 510)]
+}
+
+[sub_resource type="AnimationLibrary" id="TourLibrary"]
+_data = {
+&"cutscene": SubResource("TourAnimation")
+}
+
+[sub_resource type="RectangleShape2D" id="Platform"]
+size = Vector2(220, 20)
+
+[node name="CameraDemo" type="Node2D" unique_id=1888099508]
+
+[node name="Backdrop" type="Polygon2D" parent="." unique_id=1590361004]
+color = Color(0.035, 0.065, 0.1, 1)
+polygon = PackedVector2Array(-10000, -10000, 10000, -10000, 10000, 10000, -10000, 10000)
+
+[node name="RoomFixed" type="Polygon2D" parent="." unique_id=1328436711]
+color = Color(0.07, 0.13, 0.22, 1)
+polygon = PackedVector2Array(0, -200, 1280, -200, 1280, 700, 0, 700)
+
+[node name="RoomFollow" type="Polygon2D" parent="." unique_id=544120773]
+color = Color(0.07, 0.19, 0.23, 1)
+polygon = PackedVector2Array(1280, -200, 3200, -200, 3200, 700, 1280, 700)
+
+[node name="RoomVertical" type="Polygon2D" parent="." unique_id=488180337]
+color = Color(0.17, 0.12, 0.24, 1)
+polygon = PackedVector2Array(3200, -1200, 4480, -1200, 4480, 700, 3200, 700)
+
+[node name="Floor" type="StaticBody2D" parent="." unique_id=2067193317]
+position = Vector2(2240, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor" unique_id=596675404]
+shape = SubResource("Floor")
+
+[node name="Visual" type="Polygon2D" parent="Floor" unique_id=1973362456]
+color = Color(0.24, 0.34, 0.43, 1)
+polygon = PackedVector2Array(-2240, -20, 2240, -20, 2240, 140, -2240, 140)
+
+[node name="Player" parent="." unique_id=1335929496 instance=ExtResource("Player")]
+position = Vector2(300, 480)
+
+[node name="Visual" parent="Player" index="6"]
+color = Color(0.38, 0.85, 1, 1)
+polygon = PackedVector2Array(-16, -30, 16, -30, 16, 14, -16, 14)
+
+[node name="Camera" parent="." unique_id=479647555 instance=ExtResource("Camera")]
+
+[node name="Fixed" type="Node2D" parent="." unique_id=1780840747]
+position = Vector2(640, 250)
+script = ExtResource("Shot")
+mode = 1
+
+[node name="Follow" type="Node2D" parent="." unique_id=1370151510]
+script = ExtResource("Shot")
+profile = ExtResource("Corridor")
+
+[node name="Vertical" type="Node2D" parent="." unique_id=1599791085]
+script = ExtResource("Shot")
+profile = ExtResource("Vertical")
+
+[node name="FixedZone" type="Node2D" parent="." unique_id=1163846217 node_paths=PackedStringArray("shot")]
+script = ExtResource("Zone")
+activation_rect = Rect2(0, -200, 1280, 900)
+view_bounds = Rect2(0, -200, 1280, 900)
+shot = NodePath("../Fixed")
+
+[node name="FollowZone" type="Node2D" parent="." unique_id=1512061 node_paths=PackedStringArray("shot")]
+script = ExtResource("Zone")
+activation_rect = Rect2(1280, -200, 1920, 900)
+view_bounds = Rect2(1280, -200, 1920, 900)
+shot = NodePath("../Follow")
+
+[node name="VerticalZone" type="Node2D" parent="." unique_id=164540452 node_paths=PackedStringArray("shot")]
+script = ExtResource("Zone")
+activation_rect = Rect2(3200, -1200, 1280, 1900)
+view_bounds = Rect2(3200, -1200, 1280, 1900)
+shot = NodePath("../Vertical")
+
+[node name="TourTrigger" parent="." unique_id=1493494660 instance=ExtResource("Trigger")]
+position = Vector2(480, 540)
+action_text = "Ver cutscene"
+effects = Array[ExtResource("Effect")]([SubResource("StartEffect")])
+
+[node name="Guide" type="Polygon2D" parent="." unique_id=419750163]
+position = Vector2(1870, 510)
+color = Color(1, 0.7, 0.35, 1)
+polygon = PackedVector2Array(-18, -35, 18, -35, 18, 30, -18, 30)
+
+[node name="Door" type="Polygon2D" parent="." unique_id=900065263]
+position = Vector2(2150, 540)
+color = Color(0.8, 0.5, 0.3, 1)
+polygon = PackedVector2Array(-35, 0, -35, -120, 35, -120, 35, 0)
+
+[node name="Tour" type="Node2D" parent="." unique_id=88611358 node_paths=PackedStringArray("cinematic_target", "path")]
+script = ExtResource("Sequence")
+cinematic_target = NodePath("CinematicTarget")
+path = NodePath("Path")
+dialogue = SubResource("Dialogue")
+
+[node name="CinematicTarget" type="Marker2D" parent="Tour" unique_id=1221798773]
+
+[node name="DoorView" type="Marker2D" parent="Tour" unique_id=1313267606]
+position = Vector2(2150, 540)
+
+[node name="Path" type="Path2D" parent="Tour" unique_id=10152828]
+curve = SubResource("Path")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Tour" unique_id=598309820]
+callback_mode_process = 0
+libraries/ = SubResource("TourLibrary")
+
+[node name="DialogueUI" parent="." unique_id=1428621173 instance=ExtResource("DialogueUI")]
+
+[node name="PauseMenu" parent="." unique_id=1978798932 instance=ExtResource("Pause")]
+
+[node name="FixedTitle" type="Label" parent="." unique_id=951352556]
+offset_left = 100.0
+offset_top = 90.0
+offset_right = 100.0
+offset_bottom = 90.0
+theme_override_font_sizes/font_size = 30
+text = "01 / ENQUADRAMENTO FIXO"
+
+[node name="FixedDescription" type="Label" parent="." unique_id=665852064]
+offset_left = 100.0
+offset_top = 155.0
+offset_right = 100.0
+offset_bottom = 155.0
+theme_override_font_sizes/font_size = 21
+text = "Caminhe até o cristal e interaja para iniciar a cutscene.
+Siga para a direita para mudar de cômodo, sem trocar de cena."
+
+[node name="FollowTitle" type="Label" parent="." unique_id=944243658]
+offset_left = 1800.0
+offset_top = 90.0
+offset_right = 1800.0
+offset_bottom = 90.0
+theme_override_font_sizes/font_size = 30
+text = "02 / ACOMPANHAMENTO"
+
+[node name="FollowDescription" type="Label" parent="." unique_id=13461496]
+offset_left = 1800.0
+offset_top = 155.0
+offset_right = 1800.0
+offset_bottom = 155.0
+theme_override_font_sizes/font_size = 21
+text = "Antecipação, saltos estáveis e limites por cômodo."
+
+[node name="VerticalTitle" type="Label" parent="." unique_id=1305899478]
+offset_left = 3890.0
+offset_top = -850.0
+offset_right = 3890.0
+offset_bottom = -850.0
+theme_override_font_sizes/font_size = 30
+text = "03 / SUBIDA VERTICAL"
+
+[node name="VerticalDescription" type="Label" parent="." unique_id=737817509]
+offset_left = 3890.0
+offset_top = -785.0
+offset_right = 3890.0
+offset_bottom = -785.0
+theme_override_font_sizes/font_size = 21
+text = "Suba pelas plataformas.
+A câmera acompanha a altura."
+
+[node name="Platform0" type="StaticBody2D" parent="." unique_id=1389548593]
+collision_layer = 16
+position = Vector2(3500, 470)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform0" unique_id=193951390]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform0" unique_id=2124829009]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform1" type="StaticBody2D" parent="." unique_id=1550570074]
+collision_layer = 16
+position = Vector2(3680, 400)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform1" unique_id=1576797219]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform1" unique_id=1266308874]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform2" type="StaticBody2D" parent="." unique_id=1879343261]
+collision_layer = 16
+position = Vector2(3500, 330)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform2" unique_id=1578729547]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform2" unique_id=2089615172]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform3" type="StaticBody2D" parent="." unique_id=609255666]
+collision_layer = 16
+position = Vector2(3680, 260)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform3" unique_id=1007166981]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform3" unique_id=1330284452]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform4" type="StaticBody2D" parent="." unique_id=138459439]
+collision_layer = 16
+position = Vector2(3500, 190)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform4" unique_id=1502433017]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform4" unique_id=1636621444]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform5" type="StaticBody2D" parent="." unique_id=1503597392]
+collision_layer = 16
+position = Vector2(3680, 120)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform5" unique_id=37980887]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform5" unique_id=974822991]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform6" type="StaticBody2D" parent="." unique_id=2078505901]
+collision_layer = 16
+position = Vector2(3500, 50)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform6" unique_id=895176905]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform6" unique_id=1137524262]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform7" type="StaticBody2D" parent="." unique_id=449892524]
+collision_layer = 16
+position = Vector2(3680, -20)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform7" unique_id=1902553601]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform7" unique_id=880061221]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform8" type="StaticBody2D" parent="." unique_id=1444650435]
+collision_layer = 16
+position = Vector2(3500, -90)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform8" unique_id=856350596]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform8" unique_id=2106455203]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform9" type="StaticBody2D" parent="." unique_id=1562646544]
+collision_layer = 16
+position = Vector2(3680, -160)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform9" unique_id=893021995]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform9" unique_id=1838707028]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform10" type="StaticBody2D" parent="." unique_id=684356823]
+collision_layer = 16
+position = Vector2(3500, -230)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform10" unique_id=1177797765]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform10" unique_id=1494129325]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform11" type="StaticBody2D" parent="." unique_id=1981451078]
+collision_layer = 16
+position = Vector2(3680, -300)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform11" unique_id=1934953541]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform11" unique_id=1161596461]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform12" type="StaticBody2D" parent="." unique_id=1942638022]
+collision_layer = 16
+position = Vector2(3500, -370)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform12" unique_id=1648014555]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform12" unique_id=63247619]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform13" type="StaticBody2D" parent="." unique_id=1035492893]
+collision_layer = 16
+position = Vector2(3680, -440)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform13" unique_id=1385581760]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform13" unique_id=1450184895]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform14" type="StaticBody2D" parent="." unique_id=228608573]
+collision_layer = 16
+position = Vector2(3500, -510)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform14" unique_id=1534169294]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform14" unique_id=534804163]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform15" type="StaticBody2D" parent="." unique_id=943080795]
+collision_layer = 16
+position = Vector2(3680, -580)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform15" unique_id=1449134516]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform15" unique_id=1637261522]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform16" type="StaticBody2D" parent="." unique_id=1920037200]
+collision_layer = 16
+position = Vector2(3500, -650)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform16" unique_id=871960246]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform16" unique_id=561977681]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform17" type="StaticBody2D" parent="." unique_id=1826283099]
+collision_layer = 16
+position = Vector2(3680, -720)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform17" unique_id=60345960]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform17" unique_id=881064715]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform18" type="StaticBody2D" parent="." unique_id=89867174]
+collision_layer = 16
+position = Vector2(3500, -790)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform18" unique_id=186111869]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform18" unique_id=1882653349]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform19" type="StaticBody2D" parent="." unique_id=1889335011]
+collision_layer = 16
+position = Vector2(3680, -860)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform19" unique_id=2100684317]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform19" unique_id=145468798]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
+
+[node name="Platform20" type="StaticBody2D" parent="." unique_id=1764163928]
+collision_layer = 16
+position = Vector2(3500, -930)
+
+[node name="Collision" type="CollisionShape2D" parent="Platform20" unique_id=304309750]
+shape = SubResource("Platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="Platform20" unique_id=43516146]
+color = Color(0.6, 0.5, 0.8, 1)
+polygon = PackedVector2Array(-110, -10, 110, -10, 110, 10, -110, 10)
