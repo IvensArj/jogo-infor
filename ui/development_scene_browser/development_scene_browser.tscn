@@ -48,7 +48,7 @@ theme_override_constants/separation = 10
 [node name="Scene1" type="Button" parent="Overlay/Screen/Margin/Column/Scroll/Entries"]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-text = "Fase principal"
+text = "Fase de teste original"
 metadata/scene_path = "res://scenes/levels/test_level.tscn"
 [node name="Scene2" type="Button" parent="Overlay/Screen/Margin/Column/Scroll/Entries"]
 custom_minimum_size = Vector2(0, 56)

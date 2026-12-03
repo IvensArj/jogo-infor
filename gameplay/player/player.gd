@@ -4,6 +4,8 @@ extends CharacterBody2D
 signal camera_reposition_requested
 signal audio_action(action: StringName)
 signal audio_moved(distance: float, can_step: bool, delta: float)
+signal jump_performed(action: StringName)
+signal landed(impact_speed: float)
 var _suppress_landing_audio: bool = true
 
 # ==========================================
@@ -11,6 +13,8 @@ var _suppress_landing_audio: bool = true
 # ==========================================
 
 @export_group("Movimento")
+## Opcional. Permite reutilizar a configuração de movimento em várias fases.
+@export var movement_profile: PlayerMovementProfile
 @export var max_speed: float = 260.0
 @export var acceleration: float = 1400.0
 @export var friction: float = 1800.0
@@ -74,6 +78,7 @@ var air_jumps_left: int = 1
 var last_wall_jump_side: int = 0
 var slide_wall_side: int = 0
 var wall_slide_timer: float = 0.0
+var is_wall_sliding: bool = false
 var wall_jump_lock: float = 0.0
 
 # Dash
@@ -86,9 +91,9 @@ var air_dash_available: bool = true
 # Agachamento
 var is_crouching: bool = false
 
-var standing_shape: RectangleShape2D
-var crouching_shape: RectangleShape2D
-var headroom_shape: RectangleShape2D
+var standing_shape: Shape2D
+var crouching_shape: Shape2D
+var headroom_shape: Shape2D
 
 var standing_position: Vector2
 var crouching_position: Vector2
@@ -141,6 +146,7 @@ func _on_dialogue_started() -> void:
 # ==========================================
 
 func _physics_process(delta: float) -> void:
+	is_wall_sliding = false
 	if not recovery_bounds.has_point(global_position - safe_spawn):
 		restore_safe_position()
 		return
@@ -152,8 +158,9 @@ func _physics_process(delta: float) -> void:
 		"move_right"
 	)
 
-	grab_controller.update_input(controls_blocked)
-	var dropped := drop_controller.try_drop(controls_blocked)
+	grab_controller.update_input(controls_blocked or not can_grab_objects())
+	var drop_disabled := movement_profile != null and not movement_profile.drop_through_enabled
+	var dropped := drop_controller.try_drop(controls_blocked or drop_disabled)
 	var grounded_before := is_on_floor() and not drop_controller.is_active()
 
 	# 1. Recursos e entradas
@@ -199,6 +206,7 @@ func _physics_process(delta: float) -> void:
 		)
 
 	# 5. Uma única resolução física por quadro
+	var impact_speed := velocity.y
 	if not pair_moved:
 		move_and_slide()
 	audio_moved.emit(global_position.x - previous_position.x, grounded_before and is_on_floor() and not is_dashing and not controls_blocked, delta)
@@ -214,6 +222,7 @@ func _physics_process(delta: float) -> void:
 	if not grounded_before and is_on_floor():
 		_reset_on_landing()
 		if not _suppress_landing_audio:
+			landed.emit(impact_speed)
 			audio_action.emit(&"landing")
 	_suppress_landing_audio = false
 
@@ -251,7 +260,7 @@ func _update_timers(
 
 
 func _update_jump_buffer(delta: float) -> void:
-	if is_crouching:
+	if is_crouching or (movement_profile != null and not movement_profile.jump_enabled):
 		jump_buffer_timer = 0.0
 		return
 
@@ -277,6 +286,7 @@ func _reset_on_landing() -> void:
 	# Restaura o orçamento de deslize
 	slide_wall_side = 0
 	wall_slide_timer = 0.0
+	is_wall_sliding = false
 
 	# Restaura a carga aérea do dash,
 	# mas NÃO elimina seu cooldown.
@@ -286,6 +296,38 @@ func _reset_on_landing() -> void:
 # ==========================================
 # MOVIMENTO HORIZONTAL
 # ==========================================
+
+func _movement_speed() -> float:
+	return max_speed if movement_profile == null else movement_profile.movement_speed(Input.is_action_pressed(&"run"))
+
+
+func _has_advanced_ability(ability_id: String) -> bool:
+	var limits := movement_profile.advanced_abilities if movement_profile != null else null
+	return (limits == null or limits.allows(ability_id)) and GameState.has_ability(ability_id)
+
+
+func can_grab_objects() -> bool:
+	return movement_profile == null or movement_profile.grab_enabled
+
+
+func has_touch_action(action: StringName) -> bool:
+	if movement_profile == null:
+		return action != &"run"
+	match action:
+		&"move_left", &"move_right":
+			return movement_profile.walk_enabled or movement_profile.run_enabled
+		&"run":
+			return movement_profile.run_enabled
+		&"jump":
+			return movement_profile.jump_enabled or movement_profile.drop_through_enabled
+		&"dash":
+			return _has_advanced_ability("dash")
+		&"crouch":
+			return movement_profile.crouch_enabled or movement_profile.drop_through_enabled
+		&"grab":
+			return can_grab_objects()
+	return true
+
 
 func _apply_horizontal_movement(
 	delta: float,
@@ -303,7 +345,9 @@ func _apply_horizontal_movement(
 		else air_control
 	)
 
-	var target_speed := max_speed
+	var target_speed := _movement_speed()
+	var move_acceleration := acceleration if movement_profile == null else movement_profile.acceleration
+	var move_friction := friction if movement_profile == null else movement_profile.friction
 
 	if is_crouching:
 		target_speed *= crouch_speed_multiplier
@@ -314,14 +358,14 @@ func _apply_horizontal_movement(
 		velocity.x = move_toward(
 			velocity.x,
 			direction * target_speed,
-			acceleration * control * delta
+			move_acceleration * control * delta
 		)
 
 	else:
 		velocity.x = move_toward(
 			velocity.x,
 			0.0,
-			friction * control * delta
+			move_friction * control * delta
 		)
 
 
@@ -350,7 +394,7 @@ func _apply_gravity(delta: float) -> void:
 # ==========================================
 
 func _get_jump_velocity() -> float:
-	var height := tile_size * jump_height_tiles
+	var height := tile_size * jump_height_tiles if movement_profile == null else movement_profile.jump_height
 
 	var gravity := (
 		get_gravity().y * rising_gravity
@@ -361,12 +405,13 @@ func _get_jump_velocity() -> float:
 	)
 
 
-func _perform_jump() -> void:
+func _perform_jump(action: StringName) -> void:
 	velocity.y = _get_jump_velocity()
 
 	jump_buffer_timer = 0.0
 	coyote_timer = 0.0
 	floor_jump_available = false
+	jump_performed.emit(action)
 
 
 func _try_jump(grounded: bool) -> bool:
@@ -380,7 +425,7 @@ func _try_jump(grounded: bool) -> bool:
 	if floor_jump_available and (
 		grounded or coyote_timer > 0.0
 	):
-		_perform_jump()
+		_perform_jump(&"jump")
 		audio_action.emit(&"jump")
 		return true
 
@@ -389,10 +434,10 @@ func _try_jump(grounded: bool) -> bool:
 	# PRIORIDADE 2: pulo na parede oposta
 	if (
 		wall_side != 0
-		and GameState.has_ability("wall_jump")
+		and _has_advanced_ability("wall_jump")
 		and wall_side != last_wall_jump_side
 	):
-		_perform_jump()
+		_perform_jump(&"wall_jump")
 
 		velocity.x = (
 			float(wall_side)
@@ -412,10 +457,10 @@ func _try_jump(grounded: bool) -> bool:
 		return true
 
 	# PRIORIDADE 3: pulo aéreo
-	if air_jumps_left > 0 and GameState.has_ability("double_jump"):
+	if air_jumps_left > 0 and _has_advanced_ability("double_jump"):
 		air_jumps_left -= 1
 
-		_perform_jump()
+		_perform_jump(&"double_jump")
 		audio_action.emit(&"double_jump")
 		return true
 
@@ -453,6 +498,8 @@ func _update_wall_slide(
 	delta: float,
 	direction: float
 ) -> void:
+	if movement_profile != null and not movement_profile.wall_slide_enabled:
+		return
 
 	var wall_side := _get_wall_side()
 
@@ -480,6 +527,7 @@ func _update_wall_slide(
 		return
 
 	# Limita a velocidade vertical temporariamente.
+	is_wall_sliding = true
 	velocity.y = minf(
 		velocity.y,
 		wall_slide_speed
@@ -496,7 +544,7 @@ func _update_wall_slide(
 # ==========================================
 
 func _try_start_dash(direction: float) -> void:
-	if not GameState.has_ability("dash"):
+	if not _has_advanced_ability("dash"):
 		return
 	if not Input.is_action_just_pressed("dash"):
 		return
@@ -568,7 +616,7 @@ func _finish_dash() -> void:
 	# Remove o excesso de velocidade ao terminar.
 	velocity.x = (
 		dash_direction
-		* max_speed
+		* _movement_speed()
 		* dash_exit_speed
 	)
 
@@ -577,65 +625,40 @@ func _finish_dash() -> void:
 # AGACHAMENTO
 # ==========================================
 
+func _sized_body_shape(prototype: Shape2D, size: Vector2) -> Shape2D:
+	var shape := prototype.duplicate() as Shape2D
+	if shape is CapsuleShape2D:
+		shape.radius = minf(size.x, size.y) * 0.5
+		shape.height = size.y
+	elif shape is RectangleShape2D:
+		shape.size = size
+	return shape
+
+
 func _setup_crouch() -> void:
-	assert(
-		collision_shape.shape is RectangleShape2D,
-		"Player precisa de RectangleShape2D."
-	)
-
-	standing_shape = (
-		collision_shape.shape.duplicate()
-		as RectangleShape2D
-	)
+	var prototype := collision_shape.shape
+	assert(prototype is CapsuleShape2D or prototype is RectangleShape2D,
+		"Player precisa de CapsuleShape2D ou RectangleShape2D.")
 	# Incorpora a escala editada à geometria usada também pelas consultas.
-	standing_shape.size *= collision_shape.scale.abs()
+	var full_size := prototype.get_rect().size * collision_shape.scale.abs()
+	var crouch_size := Vector2(full_size.x, full_size.y * crouch_height_ratio)
+	var height_difference := full_size.y - crouch_size.y
 	collision_shape.scale = Vector2.ONE
-
-	crouching_shape = (
-		standing_shape.duplicate()
-		as RectangleShape2D
-	)
-
+	standing_shape = _sized_body_shape(prototype, full_size)
+	crouching_shape = _sized_body_shape(prototype, crouch_size)
 	standing_position = collision_shape.position
+	crouching_position = standing_position + Vector2(0.0, height_difference * 0.5)
 
-	var full_height := standing_shape.size.y
-
-	var short_height := (
-		full_height * crouch_height_ratio
-	)
-
-	crouching_shape.size.y = short_height
-
-	var height_difference := (
-		full_height - short_height
-	)
-
-	# Preserva a posição dos pés.
-	crouching_position = (
-		standing_position
-		+ Vector2(0.0, height_difference * 0.5)
-	)
-
-	# Volume acima da cabeça que precisa estar livre.
-	headroom_shape = RectangleShape2D.new()
-
-	headroom_shape.size = Vector2(
-		maxf(standing_shape.size.x - 0.5, 0.1),
-		maxf(height_difference - 0.5, 0.1)
-	)
-
-	var standing_top := (
-		standing_position.y - full_height * 0.5
-	)
-
-	var crouching_top := (
-		crouching_position.y - short_height * 0.5
-	)
-
-	headroom_position = Vector2(
-		standing_position.x,
-		(standing_top + crouching_top) * 0.5
-	)
+	if prototype is CapsuleShape2D:
+		# O topo arredondado ocupa outra região ao levantar. A folga impede que
+		# um piso ou uma parede já em contato conte como obstáculo à expansão.
+		headroom_shape = _sized_body_shape(prototype, (full_size - Vector2(0.5, 0.5)).max(Vector2(0.1, 0.1)))
+		headroom_position = standing_position
+	else:
+		var extension := RectangleShape2D.new()
+		extension.size = (Vector2(full_size.x, height_difference) - Vector2(0.5, 0.5)).max(Vector2(0.1, 0.1))
+		headroom_shape = extension
+		headroom_position = standing_position + Vector2(0.0, (height_difference - full_size.y) * 0.5)
 
 	collision_shape.shape = standing_shape
 	collision_shape.position = standing_position
@@ -710,6 +733,7 @@ func _update_crouch(grounded: bool, controls_blocked: bool = false) -> void:
 		return
 	var holding_crouch := (
 		not controls_blocked and Input.is_action_pressed("crouch")
+		and (movement_profile == null or movement_profile.crouch_enabled)
 	)
 
 	if not is_crouching:

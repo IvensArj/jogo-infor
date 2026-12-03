@@ -2,7 +2,7 @@
 
 Abra `scenes/levels/grab_demo.tscn` com F6 ou escolha **Agarrar e descer de plataformas** no navegador de cenas do menu.
 
-Segure **F** no teclado, **RT/R2** no controle ou **Agarrar** no touch e use esquerda/direita. Solte para largar. Pular solta e pula; agachar solta e agacha. E e dash ficam indisponíveis durante o arrasto. Uma interrupção exige soltar e pressionar novamente; manter F não reagarra automaticamente.
+Segure **Ctrl** no teclado, **LT/L2** no controle ou **Agarrar** no touch e use esquerda/direita. Solte para largar. Pular solta e pula. Agachar solta e agacha. E e dash ficam indisponíveis durante o arrasto. Para agarrar após uma interrupção, solte e pressione o comando novamente.
 
 **Baixo + um novo aperto de Pulo** desce uma plataforma atravessável. Baixo sozinho agacha. Manter ambos não desce os andares seguintes. A descida precisa de espaço para o personagem agachado sair por baixo da plataforma.
 

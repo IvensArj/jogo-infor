@@ -128,7 +128,15 @@ func refresh_context() -> void:
 		buttons_root.visible = _active
 	if _active:
 		_last_active_frame = Engine.get_process_frames()
+		_update_movement_buttons()
 		_update_interaction()
+
+
+func _update_movement_buttons() -> void:
+	var has_action_filter := _actor.has_method("has_touch_action")
+	for action: StringName in [&"move_left", &"move_right", &"jump", &"run", &"dash", &"crouch", &"grab"]:
+		var available: bool = _actor.has_touch_action(action) if has_action_filter else action != &"run"
+		buttons[action].set_available(available)
 
 
 func _bind_actor(actor: Node2D) -> void:
@@ -359,7 +367,7 @@ func _layout() -> void:
 	var jump_extent := normal_extent * jump_size_multiplier
 	var step := maxf(button_size, 2.0 * normal_extent) + spacing
 	var direction_step := 2.0 * direction_extent + spacing
-	var required := Vector2(2.0 * margin + 2.0 * direction_extent + direction_step + 2.0 * jump_extent + 2.3 * step + spacing, 2.0 * margin + 2.0 * jump_extent + 2.65 * step)
+	var required := Vector2(2.0 * margin + 2.0 * direction_extent + direction_step + 2.0 * jump_extent + 2.45 * step + spacing, 2.0 * margin + 2.0 * jump_extent + 2.65 * step)
 	var factor := minf(1.0, minf(_last_layout.size.x / required.x, _last_layout.size.y / required.y))
 	var right: float = _last_layout.end.x - (margin + jump_extent) * factor
 	var bottom: float = _last_layout.end.y - (margin + jump_extent) * factor
@@ -367,6 +375,7 @@ func _layout() -> void:
 		&"move_left": Vector2(_last_layout.position.x + (margin + direction_extent) * factor, _last_layout.end.y - (margin + direction_extent) * factor),
 		&"move_right": Vector2(_last_layout.position.x + (margin + direction_extent + direction_step) * factor, _last_layout.end.y - (margin + direction_extent) * factor),
 		&"jump": Vector2(right, bottom),
+		&"run": Vector2(right - 2.4 * step * factor, bottom),
 		&"crouch": Vector2(right - 1.2 * step * factor, bottom),
 		&"dash": Vector2(right - 0.9 * step * factor, bottom - 1.1 * step * factor),
 		&"interact": Vector2(right, bottom - 1.85 * step * factor),

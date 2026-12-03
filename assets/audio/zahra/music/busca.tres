@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AudioCue" format=3 uid="uid://c55jl7v1p72ee"]
+
+[ext_resource type="Script" uid="uid://cy6c1q20ffx42" path="res://systems/audio/audio_cue.gd" id="cue"]
+[ext_resource type="AudioStream" uid="uid://by5rkkyy8r3q3" path="res://assets/audio/zahra/music/busca.ogg" id="stream"]
+
+[resource]
+script = ExtResource("cue")
+streams = Array[AudioStream]([ExtResource("stream")])
+category = 0
+volume_db = -14.0

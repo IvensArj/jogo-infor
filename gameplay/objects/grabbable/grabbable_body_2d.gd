@@ -38,6 +38,8 @@ func rail_is_valid() -> bool:
 func can_grab(actor: CharacterBody2D) -> bool:
 	if not GameplayContext.is_live(actor) or not GameplayContext.is_live(self) or not actor.has_method("is_grabbing"):
 		return false
+	if actor.has_method("can_grab_objects") and not actor.can_grab_objects():
+		return false
 	if grabber != null or actor.is_grabbing() or actor.is_crouching or actor.is_dashing or not actor.is_on_floor():
 		return false
 	if get_tree().paused or SaveManager.is_loading() or DialogueManager.blocks_interaction() or GameplayContext.controls_blocked(actor):

@@ -1,0 +1,95 @@
+GIMP Palette
+Name: Zahra — personagem
+Columns: 8
+# Contorno
+  0   0   0  preto
+ 13   7   7  contorno quente
+ 21  14  13  contorno suave
+ 25  25  25  contorno neutro
+# Cabelo
+ 23   9   9  cabelo 01
+ 36  19  19  cabelo 02
+ 47  28  26  cabelo 03
+ 58  35  32  cabelo 04
+ 70  43  38  cabelo 05
+ 83  51  43  cabelo 06
+ 94  61  53  cabelo 07
+# Pele
+ 58  23   9  pele 01
+ 86  59  44  pele 02
+113  64  41  pele 03
+130  79  53  pele 04
+150  92  58  pele 05
+163  98  61  pele 06
+174 105  63  pele 07
+186 118  74  pele 08
+207 139  89  pele 09
+224 169 119  pele 10
+# Faixa e pingente
+ 22  40  38  faixa 01
+ 38  67  66  faixa 02
+ 49  87  84  faixa 03
+ 66 103  99  faixa 04
+ 86 130 125  faixa 05
+ 99 147 140  faixa 06
+120 161 152  faixa 07
+ 18  49  44  jade 01
+ 32  81  71  jade 02
+ 46 110  91  jade 03
+ 63 136 110  jade 04
+107 154 116  jade 05
+# Lã ocre
+ 65  41  19  suéter 01
+ 97  60  19  suéter 02
+130  80  24  suéter 03
+166 103  23  suéter 04
+187 123  34  suéter 05
+196 139  48  suéter 06
+214 144  42  suéter 07
+228 169  72  suéter 08
+236 194 103  suéter 09
+# Calça
+ 15  21  23  calça 01
+ 21  30  31  calça 02
+ 29  40  40  calça 03
+ 37  46  46  calça 04
+ 43  55  54  calça 05
+ 51  66  63  calça 06
+ 60  75  73  calça 07
+ 73  88  85  calça 08
+ 83 100  96  calça 09
+# Botas
+ 40  22  16  bota 01
+ 63  37  26  bota 02
+ 86  53  42  bota 03
+111  65  42  bota 04
+121  72  46  bota 05
+146  87  57  bota 06
+173 106  66  bota 07
+195 126  79  bota 08
+# Pixels do olho copiados do repouso original. Uso restrito ao rosto.
+ 60  41  31  olho 01
+ 48  29  18  olho 02
+ 63  35  20  olho 03
+ 96  52  28  olho 04
+ 28  25  26  olho 05
+168 167 164  olho 06
+149 149 145  olho 07
+ 10   7   5  olho 08
+ 28  16  12  olho 09
+244 242 241  olho 10
+187 187 185  olho 11
+ 10   8   7  olho 12
+222 182 148  olho 13
+252 252 251  olho 14
+180 181 178  olho 15
+  1   0   0  olho 16
+169 104  66  olho 17
+220 199 183  olho 18
+225 213 201  olho 19
+140 112  89  olho 20
+161  95  61  olho 21
+ 86  59  44  olho 22
+130  79  53  olho 23
+163  99  61  olho 24
+166 101  62  olho 25

@@ -1,64 +1,119 @@
 class_name AudioSettings
 extends CanvasLayer
 
+const KEY_STEP := 5.0
+
 var _previous_focus: WeakRef
 var _sliders: Dictionary = {}
 var _mutes: Dictionary = {}
 var _values: Dictionary = {}
 var _focus_controls: Array[Control] = []
-var _syncing := false
 @onready var screen: ColorRect = $Screen
-@onready var column: VBoxContainer = $Screen/Center/Panel/Margin/Scroll/Column
+@onready var column: VBoxContainer = %Column
+@onready var _scroll: ScrollContainer = %Scroll
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	screen.hide()
 	var names := ["Geral", "Música", "Efeitos", "Ambiente", "Interface"]
+	var row_style := StyleBoxFlat.new()
+	row_style.bg_color = Color(0.07, 0.12, 0.13)
+	row_style.set_content_margin(SIDE_LEFT, 12.0)
+	row_style.set_content_margin(SIDE_RIGHT, 12.0)
+	row_style.set_content_margin(SIDE_TOP, 4.0)
+	row_style.set_content_margin(SIDE_BOTTOM, 4.0)
+	var selected := row_style.duplicate() as StyleBoxFlat
+	selected.bg_color = Color(0.12, 0.23, 0.23)
+	selected.border_color = Color(0.85, 0.65, 0.33)
+	selected.set_border_width_all(2)
 	for index in range(AudioManager.BUSES.size()):
 		var bus: StringName = AudioManager.BUSES[index]
-		var label := Label.new()
-		label.text = names[index]
-		column.add_child(label)
-		var row := HBoxContainer.new()
-		column.add_child(row)
-		var slider := HSlider.new()
-		slider.custom_minimum_size = Vector2(120, 44)
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.max_value = 100
-		slider.step = 1
-		row.add_child(slider)
-		var value := Label.new()
-		value.custom_minimum_size.x = 45
-		row.add_child(value)
-		var mute := CheckButton.new()
-		mute.text = "Mudo"
-		mute.custom_minimum_size.y = 44
-		row.add_child(mute)
-		_sliders[bus] = slider
-		_mutes[bus] = mute
-		_values[bus] = value
-		_focus_controls.append(slider)
-		_focus_controls.append(mute)
-		slider.value_changed.connect(_volume_changed.bind(bus))
-		mute.toggled.connect(_mute_changed.bind(bus))
-	var defaults := Button.new()
-	defaults.text = "Restaurar padrões"
-	defaults.custom_minimum_size.y = 44
-	column.add_child(defaults)
+		_add_bus_row(bus, names[index], row_style, selected)
+	var defaults: Button = %Defaults
 	defaults.pressed.connect(AudioManager.restore_defaults)
 	_focus_controls.append(defaults)
-	var close_button := Button.new()
-	close_button.text = "Voltar"
-	close_button.custom_minimum_size.y = 44
-	column.add_child(close_button)
+	var close_button: Button = %Close
 	close_button.pressed.connect(close)
 	_focus_controls.append(close_button)
-	for index in range(_focus_controls.size()):
-		var control := _focus_controls[index]
-		control.focus_neighbor_top = control.get_path_to(_focus_controls[(index - 1 + _focus_controls.size()) % _focus_controls.size()])
-		control.focus_neighbor_bottom = control.get_path_to(_focus_controls[(index + 1) % _focus_controls.size()])
+	MenuNavigation.link_vertical(_focus_controls)
+	defaults.focus_neighbor_right = defaults.get_path_to(close_button)
+	close_button.focus_neighbor_left = close_button.get_path_to(defaults)
+	defaults.focus_neighbor_bottom = defaults.get_path_to(_focus_controls.front())
+	close_button.focus_neighbor_top = close_button.get_path_to(_focus_controls[-3])
 	AudioManager.settings_changed.connect(_sync)
 	_sync()
+
+
+func _add_bus_row(bus: StringName, title: String, normal: StyleBox, selected: StyleBox) -> void:
+	var row := PanelContainer.new()
+	row.name = bus
+	row.focus_mode = Control.FOCUS_ALL
+	row.add_theme_stylebox_override(&"panel", normal)
+	row.focus_entered.connect(row.add_theme_stylebox_override.bind(&"panel", selected))
+	row.focus_exited.connect(row.add_theme_stylebox_override.bind(&"panel", normal))
+	row.gui_input.connect(_on_bus_input.bind(bus))
+	column.add_child(row)
+	_focus_controls.append(row)
+
+	var contents := VBoxContainer.new()
+	contents.add_theme_constant_override(&"separation", 0)
+	row.add_child(contents)
+	var header := HBoxContainer.new()
+	contents.add_child(header)
+	var label := Label.new()
+	label.text = title
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override(&"font_size", 20)
+	header.add_child(label)
+	var mute := CheckButton.new()
+	mute.text = "Mudo"
+	mute.focus_mode = Control.FOCUS_NONE
+	mute.custom_minimum_size.y = 36
+	mute.add_theme_font_size_override(&"font_size", 16)
+	header.add_child(mute)
+
+	var level := HBoxContainer.new()
+	contents.add_child(level)
+	var slider := HSlider.new()
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size = Vector2(100, 30)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.max_value = 100
+	slider.step = 1
+	level.add_child(slider)
+	var value := Label.new()
+	value.custom_minimum_size.x = 54
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.add_theme_font_size_override(&"font_size", 17)
+	level.add_child(value)
+
+	_sliders[bus] = slider
+	_mutes[bus] = mute
+	_values[bus] = value
+	slider.value_changed.connect(_volume_changed.bind(bus))
+	mute.toggled.connect(_mute_changed.bind(bus))
+	slider.gui_input.connect(_focus_clicked_row.bind(row))
+	mute.gui_input.connect(_focus_clicked_row.bind(row))
+
+
+func _focus_clicked_row(event: InputEvent, row: Control) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		row.grab_focus()
+
+
+func _on_bus_input(event: InputEvent, bus: StringName) -> void:
+	var slider: HSlider = _sliders[bus]
+	if event.is_action_pressed(&"ui_left", true):
+		slider.value -= KEY_STEP
+	elif event.is_action_pressed(&"ui_right", true):
+		slider.value += KEY_STEP
+	elif event.is_action_pressed(&"ui_accept"):
+		var mute: CheckButton = _mutes[bus]
+		mute.button_pressed = not mute.button_pressed
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
 
 func _process(_delta: float) -> void:
 	if screen.visible:
@@ -74,15 +129,17 @@ func _fit_panel() -> void:
 	var panel: PanelContainer = $Screen/Center/Panel
 	panel.scale = Vector2.ONE * factor
 	panel.pivot_offset = panel.size * 0.5
-	$Screen/Center/Panel/Margin/Scroll.custom_minimum_size = Vector2(minf(420, maxf(240, area.size.x / factor - 64)), minf(510, maxf(140, area.size.y / factor - 64)))
+	_scroll.custom_minimum_size = Vector2(minf(460, maxf(240, area.size.x / factor - 64)), minf(402, maxf(140, area.size.y / factor - 215)))
 
 func open() -> void:
+	if screen.visible:
+		return
 	var focus := get_viewport().gui_get_focus_owner()
 	_previous_focus = weakref(focus) if focus != null else null
 	screen.show()
 	_fit_panel()
 	_sync()
-	_sliders[&"Master"].grab_focus()
+	_focus_controls.front().grab_focus()
 
 func close() -> void:
 	if not screen.visible:
@@ -100,17 +157,14 @@ func _input(event: InputEvent) -> void:
 		close()
 
 func _sync() -> void:
-	_syncing = true
 	for bus in AudioManager.BUSES:
-		_sliders[bus].value = AudioManager.get_volume(bus) * 100.0
-		_mutes[bus].button_pressed = bool(AudioManager.muted.get(bus, false))
-		_values[bus].text = "%d%%" % roundi(AudioManager.get_volume(bus) * 100.0)
-	_syncing = false
+		var volume := AudioManager.get_volume(bus) * 100.0
+		_sliders[bus].set_value_no_signal(volume)
+		_mutes[bus].set_pressed_no_signal(bool(AudioManager.muted.get(bus, false)))
+		_values[bus].text = "%d%%" % roundi(volume)
 
 func _volume_changed(value: float, bus: StringName) -> void:
-	if not _syncing:
-		AudioManager.set_volume(bus, value / 100.0)
+	AudioManager.set_volume(bus, value / 100.0)
 
 func _mute_changed(value: bool, bus: StringName) -> void:
-	if not _syncing:
-		AudioManager.set_muted(bus, value)
+	AudioManager.set_muted(bus, value)

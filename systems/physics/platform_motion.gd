@@ -54,12 +54,20 @@ static func has_flat_support(body: CollisionObject2D, dx: float = 0.0, exclusion
 static func safe_horizontal(body: PhysicsBody2D, dx: float, exclude: RID) -> float:
 	if is_zero_approx(dx):
 		return 0.0
-	var rect := bounds(body)
-	var shape := RectangleShape2D.new()
-	shape.size = rect.size - Vector2(0.16, 0.4)
 	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = shape
-	query.transform = Transform2D(0.0, rect.get_center())
+	var collider := body.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if collider != null and collider.shape is CapsuleShape2D:
+		var capsule := collider.shape.duplicate() as CapsuleShape2D
+		capsule.height = maxf(capsule.height - 0.4, 0.1)
+		capsule.radius = maxf(capsule.radius - 0.08, 0.05)
+		query.shape = capsule
+		query.transform = collider.global_transform
+	else:
+		var rect := bounds(body)
+		var shape := RectangleShape2D.new()
+		shape.size = rect.size - Vector2(0.16, 0.4)
+		query.shape = shape
+		query.transform = Transform2D(0.0, rect.get_center())
 	query.collision_mask = body.collision_mask
 	query.exclude = [body.get_rid(), exclude]
 	query.motion = Vector2(dx, 0)

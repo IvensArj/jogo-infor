@@ -67,21 +67,25 @@ static func resolve(
 	var events := InputMap.action_get_events(action)
 
 	for event in events:
-		if device == "keyboard":
-			if event is InputEventKey:
-				return _from_keyboard(event)
-
-			if event is InputEventMouseButton:
-				return _from_mouse(event)
-
-		elif device == "controller":
-			if event is InputEventJoypadButton:
-				return _from_controller(event, layout)
-
-			if event is InputEventJoypadMotion:
-				return _from_axis(event, layout)
+		var glyph := describe_event(event, device, layout)
+		if not glyph.is_empty():
+			return glyph
 
 	return _make_glyph("Sem atalho", "")
+
+
+static func describe_event(event: InputEvent, device: String, layout: String) -> Dictionary:
+	if device == "keyboard":
+		if event is InputEventKey:
+			return _from_keyboard(event)
+		if event is InputEventMouseButton:
+			return _from_mouse(event)
+	elif device == "controller":
+		if event is InputEventJoypadButton:
+			return _from_controller(event, layout)
+		if event is InputEventJoypadMotion:
+			return _from_axis(event, layout)
+	return {}
 
 
 static func _from_keyboard(event: InputEventKey) -> Dictionary:

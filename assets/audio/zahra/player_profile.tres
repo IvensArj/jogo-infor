@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlayerAudioProfile" format=3]
+
+[ext_resource type="Script" path="res://systems/audio/player_audio_profile.gd" id="profile"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/footsteps.tres" id="footsteps"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/jump.tres" id="jump"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/landing.tres" id="landing"]
+
+[resource]
+resource_name = "Movimento da Zahra"
+script = ExtResource("profile")
+footsteps = ExtResource("footsteps")
+jump = ExtResource("jump")
+double_jump = ExtResource("jump")
+wall_jump = ExtResource("jump")
+landing = ExtResource("landing")
+step_distance = 45.0
+step_interval = 0.14

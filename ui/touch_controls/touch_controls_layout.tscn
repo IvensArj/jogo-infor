@@ -55,6 +55,14 @@ action = &"crouch"
 caption = "Agachar"
 screen_anchor = Vector2(1, 1)
 
+[node name="RunButton" type="Node2D" parent="Controls/ActionButtons"]
+position = Vector2(780, 568)
+scale = Vector2(1.5, 1.5)
+script = ExtResource("2")
+action = &"run"
+caption = "Correr"
+screen_anchor = Vector2(1, 1)
+
 [node name="InteractButton" type="Node2D" parent="Controls/ActionButtons" unique_id=918198611]
 position = Vector2(1088, 416)
 scale = Vector2(1.5, 1.5)

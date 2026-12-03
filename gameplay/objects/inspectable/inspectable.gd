@@ -7,6 +7,7 @@ signal first_read(actor: Node2D)
 @export var persistent_id: String = ""
 @export var persistent_read: bool = true
 @export var first_read_event_id: String = ""
+@export var hide_after_read: bool = false
 
 var has_read: bool = false
 
@@ -26,8 +27,16 @@ func get_persistent_id() -> String:
 
 
 func apply_persistent_state() -> void:
-	if is_live(self) and persistent_read:
+	if not is_live(self):
+		return
+	if persistent_read:
 		has_read = GameState.is_event_complete(persistent_id)
+	if hide_after_read:
+		visible = not has_read
+
+
+func is_available(actor: Node2D) -> bool:
+	return not (hide_after_read and has_read) and super.is_available(actor)
 
 
 func can_interact(actor: Node2D) -> bool:
@@ -50,6 +59,8 @@ func _complete_interaction(actor: Node2D) -> bool:
 	if has_read:
 		return true
 	has_read = true
+	if hide_after_read:
+		hide()
 	if persistent_read:
 		GameState.complete_event(persistent_id)
 	if not first_read_event_id.is_empty():

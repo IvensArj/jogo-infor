@@ -1,11 +1,19 @@
 [gd_scene format=3 uid="uid://dt7mgt15prhgh"]
 
-[ext_resource type="Script" uid="uid://7h7737udnpk2" path="res://ui/pause_menu/pause_menu.gd" id="1_4mawg"]
+[ext_resource type="Script" uid="uid://7h7737udnpk2" path="res://ui/pause_menu/pause_menu.gd" id="pause"]
+[ext_resource type="Theme" path="res://ui/menu_style/zahra_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://ui/menu_style/menu_button.gd" id="button"]
+[ext_resource type="Script" path="res://ui/menu_style/menu_card.gd" id="card"]
+[ext_resource type="PackedScene" path="res://ui/menu_style/menu_hint.tscn" id="hint"]
 [ext_resource type="PackedScene" path="res://ui/audio_settings/audio_settings.tscn" id="audio_settings"]
+[ext_resource type="PackedScene" path="res://ui/controls_menu/controls_menu.tscn" id="controls_menu"]
 [ext_resource type="Script" path="res://systems/audio/interface_audio.gd" id="interface_audio"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/menu_focus.tres" id="focus_sound"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/menu_confirm.tres" id="confirm_sound"]
 
 [node name="PauseMenu" type="CanvasLayer" unique_id=1875475443]
-script = ExtResource("1_4mawg")
+layer = 30
+script = ExtResource("pause")
 main_menu_path = "res://ui/main_menu/main_menu.tscn"
 
 [node name="PausePanel" type="ColorRect" parent="." unique_id=1298672231]
@@ -14,7 +22,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0627451, 0.09411765, 0.14901961, 0.8)
+theme = ExtResource("theme")
+color = Color(0.029, 0.057, 0.064, 0.62)
 
 [node name="CenterContainer" type="CenterContainer" parent="PausePanel" unique_id=901985213]
 layout_mode = 1
@@ -23,38 +32,99 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="PausePanel/CenterContainer" unique_id=1207434024]
-theme_override_constants/separation = 12
+[node name="Card" type="PanelContainer" parent="PausePanel/CenterContainer"]
+custom_minimum_size = Vector2(378, 0)
+layout_mode = 2
+script = ExtResource("card")
+medallion = true
+
+[node name="Margin" type="MarginContainer" parent="PausePanel/CenterContainer/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 65
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 29
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PausePanel/CenterContainer/Card/Margin" unique_id=1207434024]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="PauseTitle" type="Label" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer" unique_id=272653707]
+layout_mode = 2
+theme_override_font_sizes/font_size = 49
+text = "Pausa"
+horizontal_alignment = 1
+
+[node name="TitleRule" type="HSeparator" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer"]
+custom_minimum_size = Vector2(0, 21)
 layout_mode = 2
 
-[node name="PauseTitle" type="Label" parent="PausePanel/CenterContainer/VBoxContainer" unique_id=272653707]
+[node name="ResumeButton" type="Button" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer" unique_id=1137504781]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 49)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Retomar"
+script = ExtResource("button")
+
+[node name="SaveButton" type="Button" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer" unique_id=182411566]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 49)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Salvar"
+script = ExtResource("button")
+
+[node name="AudioButton" type="Button" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 49)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Configurações"
+script = ExtResource("button")
+
+[node name="ControlsButton" type="Button" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 49)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Controles"
+script = ExtResource("button")
+
+[node name="MainMenuButton" type="Button" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer" unique_id=1473616811]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 49)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Menu principal"
+script = ExtResource("button")
+
+[node name="StatusLabel" type="Label" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer" unique_id=2131605951]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="FooterRule" type="HSeparator" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer"]
+custom_minimum_size = Vector2(0, 11)
 layout_mode = 2
 
-[node name="ResumeButton" type="Button" parent="PausePanel/CenterContainer/VBoxContainer" unique_id=1137504781]
-custom_minimum_size = Vector2(240, 52)
+[node name="ResumeHint" parent="PausePanel/CenterContainer/Card/Margin/VBoxContainer" instance=ExtResource("hint")]
 layout_mode = 2
-text = "Continuar"
-
-[node name="SaveButton" type="Button" parent="PausePanel/CenterContainer/VBoxContainer" unique_id=182411566]
-custom_minimum_size = Vector2(240, 52)
-layout_mode = 2
-text = "Salvar jogo"
-
-[node name="MainMenuButton" type="Button" parent="PausePanel/CenterContainer/VBoxContainer" unique_id=1473616811]
-custom_minimum_size = Vector2(240, 52)
-layout_mode = 2
-text = "Menu Principal"
-
-[node name="StatusLabel" type="Label" parent="PausePanel/CenterContainer/VBoxContainer" unique_id=2131605951]
-layout_mode = 2
-
-[node name="AudioButton" type="Button" parent="PausePanel/CenterContainer/VBoxContainer"]
-custom_minimum_size = Vector2(240, 52)
-layout_mode = 2
-text = "Áudio"
+alignment = 1
+action = &"ui_cancel"
+caption = "Retomar"
 
 [node name="AudioSettings" parent="." instance=ExtResource("audio_settings")]
 
+[node name="ControlsMenu" parent="." instance=ExtResource("controls_menu")]
+
 [node name="InterfaceAudio" type="Node" parent="."]
 script = ExtResource("interface_audio")
+focus_sound = ExtResource("focus_sound")
+confirm_sound = ExtResource("confirm_sound")

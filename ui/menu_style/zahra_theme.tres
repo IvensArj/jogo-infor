@@ -1,0 +1,42 @@
+[gd_resource type="Theme" format=3 uid="uid://u3jfk2y63ssx"]
+
+[sub_resource type="StyleBoxEmpty" id="button"]
+content_margin_left = 48.0
+content_margin_top = 4.0
+content_margin_right = 48.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+bg_color = Color(0.1, 0.2, 0.19, 0.5)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.65, 0.33, 1)
+
+[sub_resource type="StyleBoxLine" id="rule"]
+color = Color(0.74, 0.54, 0.29, 0.72)
+
+[sub_resource type="StyleBoxEmpty" id="panel"]
+
+[sub_resource type="SystemFont" id="serif"]
+font_names = PackedStringArray("Georgia", "Noto Serif", "Liberation Serif", "Times New Roman")
+multichannel_signed_distance_field = true
+
+[resource]
+default_font = SubResource("serif")
+default_font_size = 23
+Button/colors/font_color = Color(0.96, 0.9, 0.77, 1)
+Button/colors/font_disabled_color = Color(0.7, 0.71, 0.64, 1)
+Button/colors/font_focus_color = Color(1, 0.95, 0.82, 1)
+Button/colors/font_hover_color = Color(1, 0.95, 0.82, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.95, 0.82, 1)
+Button/colors/font_pressed_color = Color(1, 0.88, 0.64, 1)
+Button/styles/disabled = SubResource("button")
+Button/styles/focus = SubResource("focus")
+Button/styles/hover = SubResource("button")
+Button/styles/normal = SubResource("button")
+Button/styles/pressed = SubResource("button")
+HSeparator/styles/separator = SubResource("rule")
+Label/colors/font_color = Color(0.96, 0.9, 0.77, 1)
+PanelContainer/styles/panel = SubResource("panel")

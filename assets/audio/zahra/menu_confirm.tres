@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AudioCue" format=3 uid="uid://cfkkfp6anfx0j"]
+
+[ext_resource type="AudioStream" uid="uid://drvev7dohh8nw" path="res://assets/audio/zahra/suaves/confirmar.wav" id="clip_1"]
+[ext_resource type="Script" uid="uid://cy6c1q20ffx42" path="res://systems/audio/audio_cue.gd" id="cue"]
+
+[resource]
+resource_name = "Confirmar"
+script = ExtResource("cue")
+streams = Array[AudioStream]([ExtResource("clip_1")])
+category = 3
+volume_db = -25.0
+max_instances = 1

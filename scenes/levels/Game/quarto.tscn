@@ -1,0 +1,72 @@
+[gd_scene format=3 uid="uid://c0o74jb48aevm"]
+
+[ext_resource type="Texture2D" uid="uid://3gxji2nl2b8c" path="res://assets/sprites/Fundos/quarto_pixel.png" id="art"]
+[ext_resource type="Script" uid="uid://dxyq65temt6o0" path="res://systems/dialogue/data/dialogue_data.gd" id="dialogue_data"]
+[ext_resource type="PackedScene" uid="uid://bs06gc300x6tx" path="res://ui/dialogue/dialogue_ui.tscn" id="dialogue_ui"]
+[ext_resource type="Script" uid="uid://c1hy3uueh4465" path="res://gameplay/objects/door/scene_door.gd" id="door"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/door.tres" id="door_sound"]
+[ext_resource type="Script" uid="uid://coueymhloxmji" path="res://systems/dialogue/data/dialogue_line.gd" id="line"]
+[ext_resource type="PackedScene" path="res://scenes/levels/Game/interior_room.tscn" id="room"]
+[ext_resource type="PackedScene" uid="uid://duywd8drd6kdp" path="res://gameplay/objects/dialogue_trigger/dialogue_trigger.tscn" id="thought_trigger"]
+[ext_resource type="Texture2D" uid="uid://ccala824c5ty7" path="res://assets/ui/zahra/portraits/zahra_dialogo.png" id="zahra_portrait"]
+
+[sub_resource type="RectangleShape2D" id="door_area"]
+size = Vector2(92, 164)
+
+[sub_resource type="Resource" id="thought"]
+script = ExtResource("line")
+speaker = "Zahra"
+text = "O vô foi encontrar o Seu Sebastião. Disse que tinha uma foto pra me mostrar. Vou ver se os dois ainda estão no portão."
+portrait = ExtResource("zahra_portrait")
+
+[sub_resource type="Resource" id="opening_dialogue"]
+script = ExtResource("dialogue_data")
+lines = Array[ExtResource("line")]([SubResource("thought")])
+
+[sub_resource type="RectangleShape2D" id="thought_area"]
+size = Vector2(28, 320)
+
+[node name="Quarto" unique_id=944504655 instance=ExtResource("room")]
+
+[node name="Fundo" parent="Cenario" index="0"]
+texture = ExtResource("art")
+
+[node name="Cama" type="StaticBody2D" parent="Colisoes" index="1" unique_id=1643246391]
+collision_mask = 0
+
+[node name="Colchao" type="CollisionPolygon2D" parent="Colisoes/Cama" index="0" unique_id=1818079720]
+polygon = PackedVector2Array(20, 291, 31, 292, 232, 291, 245, 292, 245, 407, 20, 407)
+
+[node name="PortaDaSala" type="Area2D" parent="Interacoes" index="0" unique_id=701555281]
+position = Vector2(762, 315)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("door")
+destination_scene = "res://scenes/levels/Game/sala.tscn"
+destination_entrance = NodePath("Entradas/Inicio")
+interaction_name = "Porta da sala"
+action_text = "Ir para a sala"
+show_when_locked = false
+interaction_sound = ExtResource("door_sound")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interacoes/PortaDaSala" index="0" unique_id=602216608]
+shape = SubResource("door_area")
+
+[node name="PromptAnchor" type="Marker2D" parent="Interacoes/PortaDaSala" index="1" unique_id=881921878]
+position = Vector2(-20, -119)
+
+[node name="PensamentoDaZahra" parent="Interacoes" index="1" unique_id=752184603 instance=ExtResource("thought_trigger")]
+position = Vector2(450, 252)
+collision_layer = 0
+dialogue = SubResource("opening_dialogue")
+persistent_id = "quarto/pensamento_do_varal"
+
+[node name="CollisionShape2D" parent="Interacoes/PensamentoDaZahra" index="0" unique_id=1833073698]
+shape = SubResource("thought_area")
+
+[node name="DaSala" type="Marker2D" parent="Entradas" index="1" unique_id=1844214354]
+position = Vector2(711, 400)
+
+[node name="DialogueUI" parent="." index="8" unique_id=1081387217 instance=ExtResource("dialogue_ui")]
+
+[editable path="Interacoes/PensamentoDaZahra"]

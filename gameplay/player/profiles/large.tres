@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PlayerMovementProfile" format=3]
+
+[ext_resource type="Script" path="res://gameplay/player/player_movement_profile.gd" id="movement"]
+
+[resource]
+resource_name = "Ambiente amplo"
+script = ExtResource("movement")
+walk_speed = 215.0
+run_speed = 400.0
+acceleration = 1600.0
+friction = 2000.0
+jump_height = 104.0

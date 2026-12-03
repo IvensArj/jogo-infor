@@ -26,5 +26,5 @@ func _preview() -> void:
 				await tree.process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("res://.godot/audio-settings-focus.png")
-			settings._sliders[&"Master"].grab_focus()
+			settings._focus_controls.front().grab_focus()
 	tree.quit()

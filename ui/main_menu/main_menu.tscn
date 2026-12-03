@@ -1,11 +1,40 @@
 [gd_scene format=3 uid="uid://dh745vglfp8go"]
 
-[ext_resource type="Script" uid="uid://gab71pkkqexk" path="res://ui/main_menu/main_menu.gd" id="1_a7oru"]
-
-[ext_resource type="PackedScene" path="res://ui/development_scene_browser/development_scene_browser.tscn" id="temporary_browser"]
+[ext_resource type="Texture2D" uid="uid://ddtri87kevpne" path="res://assets/ui/zahra/title_background.png" id="art"]
 [ext_resource type="PackedScene" path="res://ui/audio_settings/audio_settings.tscn" id="audio_settings"]
-[ext_resource type="Script" path="res://systems/audio/interface_audio.gd" id="interface_audio"]
+[ext_resource type="Script" uid="uid://b288qjsisnhvc" path="res://ui/menu_style/menu_button.gd" id="button"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/menu_confirm.tres" id="confirm_sound"]
+[ext_resource type="PackedScene" path="res://ui/controls_menu/controls_menu.tscn" id="controls_menu"]
+[ext_resource type="PackedScene" path="res://ui/credits/credits.tscn" id="credits"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/menu_focus.tres" id="focus_sound"]
+[ext_resource type="PackedScene" path="res://ui/menu_style/menu_hint.tscn" id="hint"]
+[ext_resource type="Script" uid="uid://dvxfh0vkbasmt" path="res://systems/audio/interface_audio.gd" id="interface_audio"]
+[ext_resource type="Texture2D" uid="uid://ceoh5r0gxw6d6" path="res://assets/ui/zahra/logo.png" id="logo"]
+[ext_resource type="Script" uid="uid://gab71pkkqexk" path="res://ui/main_menu/main_menu.gd" id="menu"]
 [ext_resource type="PackedScene" path="res://systems/audio/scene_audio.tscn" id="scene_audio"]
+[ext_resource type="PackedScene" path="res://ui/development_scene_browser/development_scene_browser.tscn" id="temporary_browser"]
+[ext_resource type="Theme" uid="uid://u3jfk2y63ssx" path="res://ui/menu_style/zahra_theme.tres" id="theme"]
+
+[sub_resource type="Gradient" id="contrast_gradient"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(0.027, 0.067, 0.076, 0.65, 0.027, 0.067, 0.076, 0.28, 0.027, 0.067, 0.076, 0)
+
+[sub_resource type="GradientTexture2D" id="contrast"]
+gradient = SubResource("contrast_gradient")
+width = 256
+height = 1
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qao3l"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_lknku"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_u2jyo"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_bpbph"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qewnw"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_db6af"]
 
 [node name="MainMenu" type="Control" unique_id=650429481]
 layout_mode = 3
@@ -14,58 +43,176 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_a7oru")
-first_level_path = "res://scenes/levels/test_level.tscn"
+theme = ExtResource("theme")
+script = ExtResource("menu")
+first_level_path = "res://scenes/levels/Game/quarto.tscn"
 
-[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1997945947]
+[node name="Background" type="TextureRect" parent="." unique_id=360551326]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("art")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Contrast" type="TextureRect" parent="." unique_id=827598591]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.54
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("contrast")
+expand_mode = 1
+
+[node name="PortraitShade" type="ColorRect" parent="." unique_id=768510553]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.045, 0.095, 0.105, 0.76)
+
+[node name="CenterContainer" type="HBoxContainer" parent="." unique_id=1997945947]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 38.0
+offset_top = 28.0
+offset_right = -38.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=201140900]
-theme_override_constants/separation = 12
 layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="GameTitle" type="Label" parent="CenterContainer/VBoxContainer" unique_id=198436326]
+[node name="GameTitle" type="TextureRect" parent="CenterContainer/VBoxContainer" unique_id=198436326]
+custom_minimum_size = Vector2(396, 132)
 layout_mode = 2
-text = "NOME DO JOGO"
+mouse_filter = 2
+texture = ExtResource("logo")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="NewGameButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1381119535]
-custom_minimum_size = Vector2(240, 52)
+[node name="TitleSpacing" type="Control" parent="CenterContainer/VBoxContainer" unique_id=1023999027]
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
-text = "NOVO JOGO"
+mouse_filter = 2
 
 [node name="ContinueButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=203650456]
-custom_minimum_size = Vector2(240, 52)
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
-text = "CONTINUAR"
+theme_override_font_sizes/font_size = 33
+theme_override_styles/focus = SubResource("StyleBoxEmpty_qao3l")
+text = "Continuar"
+alignment = 0
+script = ExtResource("button")
+angled = true
+
+[node name="NewGameButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1381119535]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 33
+theme_override_styles/focus = SubResource("StyleBoxEmpty_lknku")
+text = "Novo jogo"
+alignment = 0
+script = ExtResource("button")
+angled = true
+
+[node name="AudioButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1308339276]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 33
+theme_override_styles/focus = SubResource("StyleBoxEmpty_u2jyo")
+text = "Áudio"
+alignment = 0
+script = ExtResource("button")
+angled = true
+
+[node name="ControlsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1828295807]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 33
+theme_override_styles/focus = SubResource("StyleBoxEmpty_bpbph")
+text = "Controles"
+alignment = 0
+script = ExtResource("button")
+angled = true
+
+[node name="CreditsButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=792407448]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 33
+theme_override_styles/focus = SubResource("StyleBoxEmpty_qewnw")
+text = "Créditos"
+alignment = 0
+script = ExtResource("button")
+angled = true
 
 [node name="ExitButton" type="Button" parent="CenterContainer/VBoxContainer" unique_id=910985151]
-custom_minimum_size = Vector2(240, 52)
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
-text = "SAIR"
+theme_override_font_sizes/font_size = 33
+theme_override_styles/focus = SubResource("StyleBoxEmpty_db6af")
+text = "Sair"
+alignment = 0
+script = ExtResource("button")
+angled = true
 
-[node name="AudioButton" type="Button" parent="CenterContainer/VBoxContainer"]
-custom_minimum_size = Vector2(240, 52)
+[node name="DevelopmentSceneBrowser" parent="CenterContainer/VBoxContainer" unique_id=1647360053 instance=ExtResource("temporary_browser")]
+custom_minimum_size = Vector2(0, 35)
 layout_mode = 2
-text = "ÁUDIO"
+theme_override_font_sizes/font_size = 16
+text = "Cenas de teste"
+alignment = 0
 
-; TEMPORÁRIO: remover esta instância e o ext_resource temporary_browser.
-[node name="DevelopmentSceneBrowser" parent="CenterContainer/VBoxContainer" instance=ExtResource("temporary_browser")]
+[node name="StatusLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=699397607]
 layout_mode = 2
-
-[node name="AudioSettings" parent="." instance=ExtResource("audio_settings")]
-
-[node name="InterfaceAudio" type="Node" parent="."]
-script = ExtResource("interface_audio")
-
-[node name="SceneAudio" parent="." instance=ExtResource("scene_audio")]
-
-[node name="StatusLabel" type="Label" parent="CenterContainer/VBoxContainer"]
-layout_mode = 2
-custom_minimum_size = Vector2(260, 0)
+theme_override_colors/font_color = Color(1, 0.79, 0.49, 1)
+theme_override_font_sizes/font_size = 18
 autowrap_mode = 2
-horizontal_alignment = 1
+
+[node name="Footer" type="HBoxContainer" parent="." unique_id=1584697913]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 46.0
+offset_top = -67.0
+offset_right = -46.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Confirm" parent="Footer" unique_id=1365058733 instance=ExtResource("hint")]
+layout_mode = 2
+action = &"ui_accept"
+caption = "Confirmar"
+
+[node name="AudioSettings" parent="." unique_id=2042369251 instance=ExtResource("audio_settings")]
+
+[node name="ControlsMenu" parent="." unique_id=1672699333 instance=ExtResource("controls_menu")]
+
+[node name="Credits" parent="." unique_id=242061906 instance=ExtResource("credits")]
+
+[node name="InterfaceAudio" type="Node" parent="." unique_id=1257287745]
+script = ExtResource("interface_audio")
+focus_sound = ExtResource("focus_sound")
+confirm_sound = ExtResource("confirm_sound")
+
+[node name="SceneAudio" parent="." unique_id=176904309 instance=ExtResource("scene_audio")]

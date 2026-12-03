@@ -19,7 +19,10 @@ func tick(frames: int = 1) -> void:
 		await get_tree().process_frame
 
 
-func reset_fixture(player_position: Vector2 = Vector2(0, -16)) -> void:
+func reset_fixture(
+	player_position: Vector2 = Vector2(0, -16),
+	player_scene: PackedScene = preload("res://gameplay/player/player.tscn")
+) -> void:
 	for action in [&"grab", &"move_left", &"move_right", &"jump", &"dash", &"crouch"]:
 		Input.action_release(action)
 	if is_instance_valid(fixture):
@@ -27,7 +30,7 @@ func reset_fixture(player_position: Vector2 = Vector2(0, -16)) -> void:
 		await tick(2)
 	fixture = Node2D.new()
 	add_child(fixture)
-	player = preload("res://gameplay/player/player.tscn").instantiate()
+	player = player_scene.instantiate()
 	player.position = player_position
 	fixture.add_child(player)
 	player.get_node("GrabController").set_process(false)

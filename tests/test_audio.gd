@@ -117,6 +117,7 @@ func _run() -> void:
 	await settle()
 	var music_player: AudioStreamPlayer = AudioManager._music[AudioManager._music_index]
 	check(music_player.playing and is_finite(music_player.volume_db), "música inicia com volume finito")
+	var playback := music_player.get_stream_playback()
 	var music_index: int = AudioManager._music_index
 	AudioManager.play_music(MUSIC_A)
 	check(AudioManager._music_index == music_index, "mesmo cue não reinicia a faixa")
@@ -125,6 +126,7 @@ func _run() -> void:
 	AudioManager.play_music(MUSIC_A, 0.0)
 	await settle()
 	check(AudioManager._music_cue == MUSIC_A and AudioManager._music[AudioManager._music_index].playing, "pedido recente vence transições rápidas")
+	check(music_player.get_stream_playback() == playback, "retomar durante o fade preserva a posição da faixa")
 	get_tree().paused = true
 	await settle()
 	check(not AudioManager._music[AudioManager._music_index].stream_paused, "música continua na pausa")
@@ -303,23 +305,29 @@ func _test_scenes(sound: AudioCue) -> void:
 	var settings: AudioSettings = menu.get_node("AudioSettings")
 	menu.get_node("CenterContainer/VBoxContainer/AudioButton").grab_focus()
 	settings.open()
-	check(settings.screen.visible and settings._sliders[&"Master"].has_focus(), "painel abre com foco no volume geral")
+	check(settings.screen.visible and settings.column.get_node("Master").has_focus(), "painel abre no canal Geral")
 	settings.close()
 	check(menu.get_node("CenterContainer/VBoxContainer/AudioButton").has_focus(), "fechar restaura foco")
 	settings.open()
 	AudioManager.set_volume(&"Music", 0.5)
-	settings._sliders[&"Music"].grab_focus()
+	AudioManager.set_muted(&"Music", false)
 	var event := InputEventAction.new()
+	event.action = &"ui_down"
+	event.pressed = true
+	get_viewport().push_input(event, true)
+	check(settings.column.get_node("Music").has_focus(), "direcional passa para o próximo canal")
+	event = InputEventAction.new()
 	event.action = &"ui_left"
 	event.pressed = true
 	get_viewport().push_input(event, true)
-	check(AudioManager.get_volume(&"Music") < 0.5, "slider responde à navegação por ação de controle")
+	check(is_equal_approx(AudioManager.get_volume(&"Music"), 0.45), "esquerda reduz o volume do canal selecionado")
 	event = InputEventAction.new()
-	event.action = &"ui_left"
-	event.pressed = false
+	event.action = &"ui_accept"
+	event.pressed = true
 	get_viewport().push_input(event, true)
+	check(AudioManager.muted[&"Music"] and settings.column.get_node("Music").has_focus(), "confirmar silencia e mantém o canal selecionado")
 	var mute_control: Control = settings._mutes[&"UI"]
-	mute_control.grab_focus()
+	settings.column.get_node("UI").grab_focus()
 	await settle()
 	var motion := InputEventMouseMotion.new()
 	motion.device = InputEvent.DEVICE_ID_EMULATION
@@ -355,11 +363,19 @@ func _test_interfaces(sound: AudioCue) -> void:
 	var line := DialogueLine.new()
 	line.text = "Teste de áudio"
 	data.lines.assign([line, line])
+	AudioManager.play_music(MUSIC_A, 0.0)
+	var music: AudioStreamPlayer = AudioManager._music[AudioManager._music_index]
+	var slider := AudioManager.get_volume(&"Music")
 	check(DialogueManager.start_dialogue(data, actor) and AudioManager._voices.size() == 1, "abertura do diálogo toca uma vez")
+	await get_tree().create_timer(0.3).timeout
+	check(music.playing and is_equal_approx(music.volume_db, MUSIC_A.volume_db - 10.0), "diálogo reduz a música em 10 dB sem interromper a faixa")
+	check(AudioManager.get_volume(&"Music") == slider, "a redução temporária preserva o ajuste de Música")
 	DialogueManager.next_line()
 	check(AudioManager._voices.size() == 2, "avanço do diálogo toca uma vez")
 	DialogueManager.end_dialogue()
 	check(AudioManager._voices.size() == 3, "fechamento do diálogo toca uma vez")
+	await get_tree().create_timer(0.75).timeout
+	check(music.playing and is_equal_approx(music.volume_db, MUSIC_A.volume_db), "fechar diálogo devolve o volume da faixa")
 	ui.free()
 	clear_voices()
 	await settle()
@@ -372,8 +388,11 @@ func _test_interfaces(sound: AudioCue) -> void:
 	content.title = "Teste"
 	content.body = "Inspeção"
 	check(inspection.open_content(content, actor) and AudioManager._voices.size() == 1, "inspeção toca ao abrir")
+	await get_tree().create_timer(0.3).timeout
+	check(is_equal_approx(music.volume_db, MUSIC_A.volume_db - 10.0), "a inspeção também reduz a música")
 	inspection.close()
 	check(AudioManager._voices.size() == 2, "inspeção toca ao fechar")
+	AudioManager.stop_music(0.0)
 	inspection.free()
 	clear_voices()
 	await settle()

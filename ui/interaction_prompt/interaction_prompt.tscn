@@ -1,39 +1,70 @@
 [gd_scene format=3 uid="uid://bplydw35aboeo"]
 
 [ext_resource type="Script" uid="uid://2w1fvmegr5ax" path="res://ui/interaction_prompt/interaction_prompt.gd" id="1_qvk2h"]
+[ext_resource type="PackedScene" path="res://ui/input_badge/input_badge.tscn" id="badge"]
+
+[sub_resource type="StyleBoxFlat" id="caption"]
+content_margin_left = 4.0
+content_margin_top = 3.0
+content_margin_right = 9.0
+content_margin_bottom = 4.0
+bg_color = Color(0.067, 0.094, 0.09, 0.97)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 1
+shadow_color = Color(0.027, 0.035, 0.031, 0.45)
+shadow_size = 1
+shadow_offset = Vector2(0, 1)
 
 [node name="InteractionPrompt" type="Control" unique_id=2110142043]
+visible = false
+top_level = true
+z_index = 2
 layout_mode = 3
 anchors_preset = 0
-offset_right = 40.0
-offset_bottom = 40.0
 mouse_filter = 2
 script = ExtResource("1_qvk2h")
 
 [node name="PanelContainer" type="PanelContainer" parent="." unique_id=899428287]
+custom_minimum_size = Vector2(32, 33)
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
 mouse_filter = 2
+theme_override_styles/panel = SubResource("caption")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer" unique_id=1204448641]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 7
 
-[node name="KeyIcon" type="TextureRect" parent="PanelContainer/HBoxContainer" unique_id=148738003]
-custom_minimum_size = Vector2(28, 28)
-custom_maximum_size = Vector2(28, 28)
+[node name="KeyBadge" parent="PanelContainer/HBoxContainer" instance=ExtResource("badge")]
 layout_mode = 2
-size_flags_horizontal = 0
+
+[node name="LockIcon" type="Control" parent="PanelContainer/HBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
 
-[node name="KeyLabel" type="Label" parent="PanelContainer/HBoxContainer" unique_id=666767709]
-layout_mode = 2
-text = "E -"
+[node name="Shackle" type="Polygon2D" parent="PanelContainer/HBoxContainer/LockIcon"]
+color = Color(0.91, 0.73, 0.47, 1)
+polygon = PackedVector2Array(8, 13, 8, 7, 10, 5, 16, 5, 18, 7, 18, 13, 16, 13, 16, 8, 15, 7, 11, 7, 10, 8, 10, 13)
+
+[node name="Body" type="Polygon2D" parent="PanelContainer/HBoxContainer/LockIcon"]
+color = Color(0.91, 0.73, 0.47, 1)
+polygon = PackedVector2Array(6, 12, 20, 12, 20, 19, 18, 21, 8, 21, 6, 19)
+
+[node name="Keyhole" type="Polygon2D" parent="PanelContainer/HBoxContainer/LockIcon"]
+color = Color(0.067, 0.094, 0.09, 1)
+polygon = PackedVector2Array(11, 14, 15, 14, 15, 16, 14, 16, 14, 19, 12, 19, 12, 16, 11, 16)
 
 [node name="ActionLabel" type="Label" parent="PanelContainer/HBoxContainer" unique_id=1185973322]
 layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 1)
+theme_override_font_sizes/font_size = 17
 text = "Interagir"
+autowrap_mode = 3

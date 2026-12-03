@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/epilogue/epilogue.gd" id="epilogue"]
+[ext_resource type="Theme" path="res://ui/menu_style/zahra_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://ui/menu_style/menu_card.gd" id="card"]
+[ext_resource type="Texture2D" path="res://assets/ui/zahra/primeira_roda.png" id="photo"]
+[ext_resource type="PackedScene" path="res://ui/credits/credits.tscn" id="credits"]
+
+[node name="Epilogue" type="CanvasLayer"]
+layer = 60
+script = ExtResource("epilogue")
+
+[node name="PhotoScreen" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+color = Color(0.029, 0.057, 0.064, 0.86)
+
+[node name="Center" type="CenterContainer" parent="PhotoScreen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="PhotoScreen/Center"]
+custom_minimum_size = Vector2(568, 0)
+layout_mode = 2
+script = ExtResource("card")
+
+[node name="Margin" type="MarginContainer" parent="PhotoScreen/Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 23
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 21
+
+[node name="Column" type="VBoxContainer" parent="PhotoScreen/Center/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="PhotoScreen/Center/Card/Margin/Column"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "A primeira roda da nossa rua"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Photo" type="TextureRect" parent="PhotoScreen/Center/Card/Margin/Column"]
+custom_minimum_size = Vector2(0, 336)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("photo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Caption" type="Label" parent="PhotoScreen/Center/Card/Margin/Column"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Dona Lúcia, ao lado do tambor. Sebastião, perto do portão."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ContinueButton" type="Button" parent="PhotoScreen/Center/Card/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Continuar"
+
+[node name="Credits" parent="." instance=ExtResource("credits")]
+layer = 61

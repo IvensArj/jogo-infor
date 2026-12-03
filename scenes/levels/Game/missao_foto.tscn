@@ -1,0 +1,353 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://gameplay/objects/assembly/npc.tscn" id="npc"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/rail_block.tscn" id="crate"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/inspectable/inspectable.tscn" id="inspectable"]
+[ext_resource type="PackedScene" path="res://ui/dialogue/dialogue_ui.tscn" id="dialogue_ui"]
+[ext_resource type="PackedScene" path="res://ui/inspection/inspection_ui.tscn" id="inspection_ui"]
+[ext_resource type="Script" path="res://systems/dialogue/data/dialogue_data.gd" id="dialogue_data"]
+[ext_resource type="Script" path="res://systems/dialogue/data/dialogue_line.gd" id="line"]
+[ext_resource type="Script" path="res://systems/inspection/inspection_data.gd" id="inspection_data"]
+[ext_resource type="Script" path="res://systems/interaction/effects/interaction_effect.gd" id="effect"]
+[ext_resource type="Script" path="res://systems/interaction/effects/complete_event_effect.gd" id="complete_event"]
+[ext_resource type="Script" path="res://systems/interaction/requirements/interaction_requirement.gd" id="requirement"]
+[ext_resource type="Script" path="res://systems/interaction/requirements/event_requirement.gd" id="event_requirement"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/letter.tres" id="paper_sound"]
+[ext_resource type="Texture2D" path="res://assets/ui/zahra/portraits/tiao_retrato.png" id="sebastiao_portrait"]
+[ext_resource type="Texture2D" path="res://assets/ui/zahra/portraits/zahra_dialogo.png" id="zahra_portrait"]
+[ext_resource type="Texture2D" path="res://assets/ui/zahra/portraits/vo_retrato.png" id="vo_portrait"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npcs/seu_sebastiao.png" id="sebastiao_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npcs/vo_da_zahra.png" id="vo_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Fundos/garagem_interior.png" id="depot_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/garagem/estante.png" id="shelf_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/garagem/batente.png" id="jamb_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/garagem/portao.png" id="shutter_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/garagem/vao.png" id="recess_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/garagem/corrente.png" id="chain_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/garagem/envelope.png" id="envelope_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/caixote.png" id="crate_art"]
+[ext_resource type="Script" path="res://scenes/levels/Game/corrente_do_deposito.gd" id="shutter_chain"]
+[ext_resource type="Script" path="res://scenes/levels/Game/foto_da_roda.gd" id="photo_pickup"]
+[ext_resource type="Script" path="res://systems/interaction/flag_interactable.gd" id="flag_interactable"]
+[ext_resource type="Script" path="res://systems/interaction/requirements/flag_requirement.gd" id="flag_requirement"]
+[ext_resource type="Script" path="res://systems/interaction/effects/start_dialogue_effect.gd" id="start_dialogue"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/door.tres" id="door_sound"]
+[ext_resource type="Script" path="res://scenes/levels/Game/entrega_da_foto.gd" id="deliver_photo"]
+[ext_resource type="PackedScene" path="res://ui/epilogue/epilogue.tscn" id="epilogue"]
+
+[sub_resource type="Resource" id="request"]
+script = ExtResource("line")
+speaker = "Seu Sebastião"
+text = "Bom dia, Zahra! Separei uma foto da primeira roda de samba pra mostrar pro teu vô. O envelope está no alto da estante da garagem."
+portrait = ExtResource("sebastiao_portrait")
+
+[sub_resource type="Resource" id="hint"]
+script = ExtResource("line")
+speaker = "Seu Sebastião"
+text = "Passa agachada pela fresta do portão e puxa a corrente. Aí traz o caixote da calçada pra usar de degrau."
+portrait = ExtResource("sebastiao_portrait")
+
+[sub_resource type="Resource" id="reply"]
+script = ExtResource("line")
+speaker = "Zahra"
+text = "Deixa comigo, Seu Sebastião!"
+portrait = ExtResource("zahra_portrait")
+
+[sub_resource type="Resource" id="conversation"]
+script = ExtResource("dialogue_data")
+lines = Array[ExtResource("line")]([SubResource("request"), SubResource("hint"), SubResource("reply")])
+
+[sub_resource type="Resource" id="quest_started"]
+script = ExtResource("complete_event")
+event_id = "rua/pedido_da_foto"
+
+[sub_resource type="Resource" id="quest_requirement"]
+script = ExtResource("event_requirement")
+event_id = "rua/pedido_da_foto"
+failure_message = "Fale com Seu Sebastião sobre a foto."
+
+[sub_resource type="Resource" id="photo"]
+script = ExtResource("inspection_data")
+title = "A primeira roda da nossa rua"
+body = "No verso da foto, alguém anotou os nomes a lápis.\n\nDona Lúcia, ao lado do tambor. Sebastião, perto do portão.\n\nZahra guarda a foto para mostrar ao vô."
+close_label = "Guardar foto"
+
+[sub_resource type="Resource" id="zahra_returns"]
+script = ExtResource("line")
+speaker = "Zahra"
+text = "Achei, vô. Tem uns nomes escritos atrás."
+portrait = ExtResource("zahra_portrait")
+
+[sub_resource type="Resource" id="grandfather_recognizes_writing"]
+script = ExtResource("line")
+speaker = "Vô"
+text = "Essa letra é da tua mãe. Ela perguntou o nome de todo mundo pra anotar nessa foto."
+portrait = ExtResource("vo_portrait")
+
+[sub_resource type="Resource" id="sebastiao_points"]
+script = ExtResource("line")
+speaker = "Seu Sebastião"
+text = "Aqui, ó. Dona Lúcia, ao lado do tambor. Foi ela que puxou o primeiro samba."
+portrait = ExtResource("sebastiao_portrait")
+
+[sub_resource type="Resource" id="zahra_listens"]
+script = ExtResource("line")
+speaker = "Zahra"
+text = "Vô, me conta mais? Ainda tem espaço atrás da foto."
+portrait = ExtResource("zahra_portrait")
+
+[sub_resource type="Resource" id="closing_dialogue"]
+script = ExtResource("dialogue_data")
+lines = Array[ExtResource("line")]([SubResource("zahra_returns"), SubResource("grandfather_recognizes_writing"), SubResource("sebastiao_points"), SubResource("zahra_listens")])
+
+[sub_resource type="Resource" id="show_photo"]
+script = ExtResource("start_dialogue")
+dialogue = SubResource("closing_dialogue")
+
+[sub_resource type="Resource" id="has_photo"]
+script = ExtResource("event_requirement")
+event_id = "rua/foto_da_primeira_roda"
+
+[sub_resource type="Resource" id="delivery_pending"]
+script = ExtResource("flag_requirement")
+flag_id = "rua/foto_entregue"
+expected_value = false
+
+[sub_resource type="RectangleShape2D" id="gate"]
+size = Vector2(54, 82)
+
+[sub_resource type="RectangleShape2D" id="crate_body"]
+size = Vector2(57.72, 57.72)
+
+[sub_resource type="RectangleShape2D" id="ceiling"]
+size = Vector2(416, 22)
+
+[sub_resource type="RectangleShape2D" id="back_wall"]
+size = Vector2(82.8, 196)
+
+[sub_resource type="RectangleShape2D" id="shelf"]
+size = Vector2(119, 90)
+
+[sub_resource type="RectangleShape2D" id="chain_area"]
+size = Vector2(30, 48)
+
+[sub_resource type="RectangleShape2D" id="photo_area"]
+size = Vector2(34, 38)
+
+[sub_resource type="RectangleShape2D" id="delivery_area"]
+size = Vector2(42, 66)
+
+[node name="MissaoFoto" type="Node2D"]
+texture_filter = 1
+
+[node name="SeuSebastiao" parent="." instance=ExtResource("npc")]
+position = Vector2(-17, -29)
+interaction_name = "Seu Sebastião"
+show_when_locked = false
+requirements = Array[ExtResource("requirement")]([SubResource("delivery_pending")])
+effects = Array[ExtResource("effect")]([SubResource("quest_started")])
+dialogue = SubResource("conversation")
+
+[node name="Visual" parent="SeuSebastiao" index="0"]
+color = Color(0, 0, 0, 0)
+
+[node name="PromptAnchor" parent="SeuSebastiao" index="2"]
+position = Vector2(0, -69)
+
+[node name="Arte" type="Sprite2D" parent="SeuSebastiao"]
+texture_filter = 1
+position = Vector2(0, 29)
+scale = Vector2(0.78, 0.78)
+texture = ExtResource("sebastiao_sprite")
+centered = false
+offset = Vector2(-64, -119)
+flip_h = true
+
+[node name="Vo" type="Area2D" parent="."]
+position = Vector2(30, -29)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("deliver_photo")
+interaction_name = "Vô"
+action_text = "Entregar a foto"
+show_when_locked = false
+selection_priority = 1
+persistent_id = "rua/foto_entregue"
+requirements = Array[ExtResource("requirement")]([SubResource("has_photo")])
+effects = Array[ExtResource("effect")]([SubResource("show_photo")])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Vo"]
+shape = SubResource("delivery_area")
+
+[node name="PromptAnchor" type="Marker2D" parent="Vo"]
+position = Vector2(0, -64)
+
+[node name="Arte" type="Sprite2D" parent="Vo"]
+texture_filter = 1
+position = Vector2(0, 29)
+scale = Vector2(0.78, 0.78)
+texture = ExtResource("vo_sprite")
+centered = false
+offset = Vector2(-64, -119)
+flip_h = true
+
+[node name="Portinhola" type="StaticBody2D" parent="."]
+position = Vector2(214, -137)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Portinhola"]
+position = Vector2(0, 41)
+shape = SubResource("gate")
+
+[node name="RebaixoDaEntrada" type="Sprite2D" parent="Portinhola"]
+z_index = -1
+position = Vector2(-27, 0)
+texture = ExtResource("recess_art")
+centered = false
+
+[node name="Vao" type="Polygon2D" parent="Portinhola"]
+clip_children = 1
+polygon = PackedVector2Array(-27, 0, 27, 0, 27, 82, -27, 82)
+
+[node name="Cortina" type="Polygon2D" parent="Portinhola/Vao"]
+texture = ExtResource("shutter_art")
+polygon = PackedVector2Array(-27, 0, 27, 0, 27, 82, -27, 82)
+uv = PackedVector2Array(0, 0, 54, 0, 54, 82, 0, 82)
+
+[node name="InteriorDoGalpao" type="Node2D" parent="."]
+visible = false
+
+[node name="Fundo" type="Sprite2D" parent="InteriorDoGalpao"]
+z_index = -1
+position = Vector2(187, -194)
+texture = ExtResource("depot_art")
+centered = false
+
+[node name="Teto" type="StaticBody2D" parent="InteriorDoGalpao"]
+position = Vector2(395, -201)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteriorDoGalpao/Teto"]
+shape = SubResource("ceiling")
+
+[node name="ParedeDosFundos" type="StaticBody2D" parent="InteriorDoGalpao"]
+position = Vector2(644.4, -98)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteriorDoGalpao/ParedeDosFundos"]
+shape = SubResource("back_wall")
+
+[node name="Corrente" type="Area2D" parent="InteriorDoGalpao" node_paths=PackedStringArray("curtain", "barrier", "interior")]
+position = Vector2(288, -24)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("shutter_chain")
+interaction_name = "Corrente do portão"
+action_text = "Levantar o portão"
+show_when_locked = false
+persistent_id = "rua/porta_deposito_aberta"
+activation_sound = ExtResource("door_sound")
+curtain = NodePath("../../Portinhola/Vao/Cortina")
+barrier = NodePath("../../Portinhola/CollisionShape2D")
+interior = NodePath("..")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteriorDoGalpao/Corrente"]
+shape = SubResource("chain_area")
+
+[node name="Arte" type="Sprite2D" parent="InteriorDoGalpao/Corrente"]
+z_index = -1
+position = Vector2(-80, -138)
+texture = ExtResource("chain_art")
+centered = false
+
+[node name="PromptAnchor" type="Marker2D" parent="InteriorDoGalpao/Corrente"]
+position = Vector2(0, -70)
+
+[node name="BatenteDoPortao" type="Sprite2D" parent="."]
+z_index = -1
+position = Vector2(175, -154)
+texture = ExtResource("jamb_art")
+centered = false
+
+[node name="BatenteDireito" type="Sprite2D" parent="."]
+z_index = 2
+position = Vector2(240, -133)
+texture = ExtResource("jamb_art")
+centered = false
+region_enabled = true
+region_rect = Rect2(65, 21, 13, 133)
+
+[node name="Caixa" parent="." instance=ExtResource("crate")]
+position = Vector2(80, 0)
+
+[node name="CollisionShape2D" parent="Caixa" index="0"]
+position = Vector2(0, -28.86)
+shape = SubResource("crate_body")
+
+[node name="Visual" parent="Caixa" index="1"]
+visible = false
+
+[node name="RailStart" parent="Caixa" index="2"]
+position = Vector2(0, 0)
+
+[node name="RailEnd" parent="Caixa" index="3"]
+position = Vector2(371, 0)
+
+[node name="Arte" type="Sprite2D" parent="Caixa"]
+texture_filter = 1
+position = Vector2(-28.86, -57.72)
+scale = Vector2(0.78, 0.78)
+texture = ExtResource("crate_art")
+centered = false
+
+[node name="Estante" type="StaticBody2D" parent="InteriorDoGalpao"]
+position = Vector2(543.5, -45)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteriorDoGalpao/Estante"]
+shape = SubResource("shelf")
+
+[node name="Arte" type="Sprite2D" parent="InteriorDoGalpao/Estante"]
+z_index = -1
+position = Vector2(-59.5, -45)
+texture = ExtResource("shelf_art")
+centered = false
+
+[node name="Envelope" parent="InteriorDoGalpao" instance=ExtResource("inspectable")]
+position = Vector2(500, -90)
+script = ExtResource("photo_pickup")
+interaction_name = "Envelope"
+action_text = "Pegar a foto"
+content = SubResource("photo")
+persistent_id = "rua/foto_da_primeira_roda"
+hide_after_read = true
+interaction_sound = ExtResource("paper_sound")
+show_when_locked = false
+requirements = Array[ExtResource("requirement")]([SubResource("quest_requirement")])
+
+[node name="Visual" parent="InteriorDoGalpao/Envelope" index="0"]
+visible = false
+
+[node name="CollisionShape2D" parent="InteriorDoGalpao/Envelope" index="1"]
+position = Vector2(-9, -19)
+shape = SubResource("photo_area")
+
+[node name="Arte" type="Sprite2D" parent="InteriorDoGalpao/Envelope"]
+position = Vector2(-10, -16)
+texture = ExtResource("envelope_art")
+centered = false
+
+[node name="PromptAnchor" type="Marker2D" parent="InteriorDoGalpao/Envelope"]
+position = Vector2(0, -58)
+
+[node name="DialogueUI" parent="." instance=ExtResource("dialogue_ui")]
+
+[node name="InspectionUI" parent="." instance=ExtResource("inspection_ui")]
+use_reading_card = true
+
+[node name="Epilogue" parent="." instance=ExtResource("epilogue")]
+ending_dialogue = SubResource("closing_dialogue")
+
+[editable path="SeuSebastiao"]
+[editable path="Caixa"]
+[editable path="InteriorDoGalpao/Envelope"]

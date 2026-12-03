@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="player"]
+[ext_resource type="SpriteFrames" path="res://gameplay/player/zahra_frames.tres" id="frames"]
+[ext_resource type="Script" path="res://gameplay/player/zahra_visual.gd" id="visual"]
+[ext_resource type="Script" path="res://gameplay/player/player_movement_profile.gd" id="movement"]
+
+[sub_resource type="Resource" id="platform_movement"]
+resource_name = "Plataformas"
+script = ExtResource("movement")
+walk_speed = 260.0
+run_speed = 400.0
+jump_height = 84.8
+
+[sub_resource type="CapsuleShape2D" id="body"]
+radius = 17.0
+height = 48.0
+
+[node name="Player" instance=ExtResource("player")]
+position = Vector2(0, 0)
+movement_profile = SubResource("platform_movement")
+crouch_height_ratio = 0.65
+
+[node name="CollisionShape2D" parent="." index="0"]
+scale = Vector2(1, 1)
+shape = SubResource("body")
+
+[node name="Visual" parent="." index="8"]
+visible = false
+
+[node name="Zahra" type="AnimatedSprite2D" parent="." index="9"]
+texture_filter = 1
+position = Vector2(0, 16)
+scale = Vector2(0.46052885, 0.46052885)
+sprite_frames = ExtResource("frames")
+animation = &"idle"
+centered = false
+offset = Vector2(-64, -119)
+script = ExtResource("visual")

@@ -6,6 +6,11 @@ const SETTINGS_PATH := "user://audio_settings.cfg"
 const BUSES: Array[StringName] = [&"Master", &"Music", &"SFX", &"Ambience", &"UI"]
 const CUE_BUSES: Array[StringName] = [&"Music", &"SFX", &"Ambience", &"UI"]
 const DEFAULT_FADE := 0.8
+const MUSIC_SILENCE_DB := -80.0
+const MUSIC_DUCK_DB := -10.0
+const MUSIC_DUCK_ATTACK := 0.22
+const MUSIC_DUCK_RELEASE := 0.65
+const MUSIC_REPLACE_FADE := 0.12
 
 var levels: Dictionary = {}
 var muted: Dictionary = {}
@@ -16,7 +21,15 @@ var _warnings: Dictionary = {}
 var _music: Array[AudioStreamPlayer] = []
 var _music_cue: AudioCue
 var _music_index: int = 0
-var _music_tween: Tween
+var _music_slots: Array[AudioCue] = [null, null]
+var _music_gains: Array[float] = [0.0, 0.0]
+var _music_fades: Array[Tween] = [null, null]
+var _music_duck_db := 0.0:
+	set(value):
+		_music_duck_db = value
+		for index in range(_music.size()):
+			_apply_music_gain(index)
+var _music_duck_tween: Tween
 var _ambience: AudioStreamPlayer
 var _ambience_cue: AudioCue
 var _ambience_tween: Tween
@@ -35,8 +48,13 @@ func _ready() -> void:
 	for index in range(2):
 		var player := AudioStreamPlayer.new()
 		player.bus = &"Music"
+		player.volume_db = MUSIC_SILENCE_DB
 		add_child(player)
 		_music.append(player)
+	DialogueManager.dialogue_started.connect(_update_music_duck)
+	DialogueManager.dialogue_finished.connect(_update_music_duck)
+	DialogueManager.inspection_started.connect(_update_music_duck)
+	DialogueManager.inspection_finished.connect(_update_music_duck)
 	_ambience = AudioStreamPlayer.new()
 	_ambience.bus = &"Ambience"
 	_ambience.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -52,7 +70,7 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(voice) or voice.is_queued_for_deletion():
 			_voices.erase(voice)
 			continue
-		if voice.get_meta("category") != AudioCue.Category.UI:
+		if not voice.get_meta("play_while_paused"):
 			voice.stream_paused = get_tree().paused
 	for entry in _local_loops.duplicate():
 		var source: Node2D = entry.source.get_ref()
@@ -107,7 +125,11 @@ func play_sound_at(cue: AudioCue, position: Vector2, max_distance: float = 2000.
 	return _play(cue, true, position, max_distance, attenuation)
 
 func _play(cue: AudioCue, spatial: bool, position: Vector2, distance: float, attenuation: float) -> Node:
-	if cue == null or (cue.category != AudioCue.Category.UI and (get_tree().paused or SaveManager.is_loading())):
+	if cue == null:
+		return null
+	var is_ui := cue.category == AudioCue.Category.UI
+	var play_while_paused := is_ui or cue.play_while_paused
+	if (get_tree().paused and not play_while_paused) or (SaveManager.is_loading() and not is_ui):
 		return null
 	var stream := _stream(cue)
 	if stream == null:
@@ -148,9 +170,10 @@ func _play(cue: AudioCue, spatial: bool, position: Vector2, distance: float, att
 	player.bus = CUE_BUSES[cue.category]
 	player.volume_db = cue.volume_db
 	player.pitch_scale = cue.pick_pitch()
-	player.process_mode = Node.PROCESS_MODE_ALWAYS if cue.category == AudioCue.Category.UI else Node.PROCESS_MODE_PAUSABLE
+	player.process_mode = Node.PROCESS_MODE_ALWAYS if play_while_paused else Node.PROCESS_MODE_PAUSABLE
 	player.set_meta("cue", cue)
 	player.set_meta("category", cue.category)
+	player.set_meta("play_while_paused", play_while_paused)
 	add_child(player)
 	if spatial:
 		player.global_position = position
@@ -185,37 +208,79 @@ func play_music(cue: AudioCue, fade_seconds: float = DEFAULT_FADE) -> void:
 		return
 	if cue == _music_cue and _music[_music_index].playing:
 		return
+	for index in range(_music.size()):
+		if _music_slots[index] == cue and _music[index].playing:
+			# Uma faixa que ainda está saindo pode voltar do mesmo ponto.
+			_music_index = index
+			_music_cue = cue
+			_fade_music(1 - index, 0.0, fade_seconds)
+			_fade_music(index, db_to_linear(cue.volume_db), fade_seconds)
+			return
 	var stream := _stream(cue)
 	if stream == null:
 		return
-	if _music_tween != null:
-		_music_tween.kill()
-	var outgoing := _music[_music_index]
-	_music_index = 1 - _music_index
-	var incoming := _music[_music_index]
-	incoming.stop()
-	incoming.stream = stream
-	incoming.volume_db = -80.0
-	incoming.pitch_scale = cue.pick_pitch()
-	incoming.play()
+	var index := 1 - _music_index
+	if _music[index].playing and (not _music[_music_index].playing or _music_gains[index] > _music_gains[_music_index]):
+		index = _music_index
+	_music_index = index
 	_music_cue = cue
-	_music_tween = create_tween().set_parallel(true)
-	_music_tween.tween_property(incoming, "volume_db", cue.volume_db, maxf(0.0, fade_seconds))
-	_music_tween.tween_property(outgoing, "volume_db", -80.0, maxf(0.0, fade_seconds))
-	_music_tween.chain().tween_callback(outgoing.stop)
+	_fade_music(1 - index, 0.0, fade_seconds)
+	if fade_seconds > 0.0 and _music[index].playing and _music_gains[index] > 0.0:
+		# Se ambos os reprodutores estão ocupados, libere primeiro o mais baixo.
+		var release := _fade_music(index, 0.0, minf(MUSIC_REPLACE_FADE, fade_seconds))
+		release.tween_callback(_start_music.bind(index, cue, stream, fade_seconds))
+	else:
+		_start_music(index, cue, stream, fade_seconds)
 
 func stop_music(fade_seconds: float = DEFAULT_FADE) -> void:
 	_music_cue = null
-	if _music_tween != null:
-		_music_tween.kill()
-	_music_tween = create_tween().set_parallel(true)
-	for player in _music:
-		_music_tween.tween_property(player, "volume_db", -80.0, maxf(0.0, fade_seconds))
-	_music_tween.chain().tween_callback(_stop_music_players)
+	for index in range(_music.size()):
+		_fade_music(index, 0.0, fade_seconds)
 
-func _stop_music_players() -> void:
-	for player in _music:
-		player.stop()
+func _start_music(index: int, cue: AudioCue, stream: AudioStream, fade_seconds: float) -> void:
+	var player := _music[index]
+	player.stop()
+	player.stream = stream
+	player.pitch_scale = cue.pick_pitch()
+	_music_slots[index] = cue
+	_set_music_gain(0.0, index)
+	player.play()
+	_fade_music(index, db_to_linear(cue.volume_db), fade_seconds)
+
+func _fade_music(index: int, target_gain: float, seconds: float) -> Tween:
+	if _music_fades[index] != null:
+		_music_fades[index].kill()
+		_music_fades[index] = null
+	var player := _music[index]
+	if seconds <= 0.0 or not player.playing:
+		_set_music_gain(target_gain, index)
+		if target_gain == 0.0:
+			player.stop()
+		return null
+	var fade := create_tween()
+	_music_fades[index] = fade
+	# Seno na entrada e cosseno na saída, aplicados ao ganho linear.
+	fade.tween_method(_set_music_gain.bind(index), _music_gains[index], target_gain, seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if target_gain > 0.0 else Tween.EASE_IN)
+	if target_gain == 0.0:
+		fade.tween_callback(player.stop)
+	return fade
+
+func _set_music_gain(gain: float, index: int) -> void:
+	_music_gains[index] = gain
+	_apply_music_gain(index)
+
+func _apply_music_gain(index: int) -> void:
+	var volume_db := linear_to_db(maxf(0.0001, _music_gains[index]))
+	_music[index].volume_db = maxf(MUSIC_SILENCE_DB, volume_db + _music_duck_db)
+
+func _update_music_duck() -> void:
+	if _music_duck_tween != null:
+		_music_duck_tween.kill()
+	var duck := DialogueManager.is_active or DialogueManager.inspection_active
+	_music_duck_tween = create_tween()
+	_music_duck_tween.tween_property(self, "_music_duck_db", MUSIC_DUCK_DB if duck else 0.0,
+		MUSIC_DUCK_ATTACK if duck else MUSIC_DUCK_RELEASE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _set_ambience(cue: AudioCue, fade: float) -> void:
 	if cue == _ambience_cue:

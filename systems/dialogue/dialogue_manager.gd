@@ -4,6 +4,7 @@ extends Node
 signal dialogue_started
 signal line_changed(line: DialogueLine)
 signal dialogue_finished
+signal dialogue_completed(dialogue: DialogueData)
 signal inspection_started
 signal inspection_finished
 
@@ -112,7 +113,9 @@ func _show_current_line() -> void:
 		return
 
 	if current_index >= current_dialogue.lines.size():
+		var completed := current_dialogue
 		end_dialogue()
+		dialogue_completed.emit(completed)
 		return
 
 	var line := current_dialogue.lines[current_index]

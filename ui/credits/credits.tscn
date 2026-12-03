@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/credits/credits.gd" id="credits"]
+[ext_resource type="Theme" path="res://ui/menu_style/zahra_theme.tres" id="theme"]
+
+[sub_resource type="Gradient" id="fade_colors"]
+colors = PackedColorArray(0, 0, 0, 1, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="fade_texture"]
+gradient = SubResource("fade_colors")
+fill_to = Vector2(0, 1)
+
+[node name="Credits" type="CanvasLayer"]
+layer = 110
+script = ExtResource("credits")
+
+[node name="Screen" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+color = Color(0, 0, 0, 1)
+
+[node name="SafeArea" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="RollFrame" type="Control" parent="Screen/SafeArea"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -60.0
+mouse_filter = 2
+
+[node name="Roll" type="VBoxContainer" parent="Screen/SafeArea/RollFrame"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="Screen/SafeArea/RollFrame/Roll"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "Zahra"
+horizontal_alignment = 1
+
+[node name="School" type="Label" parent="Screen/SafeArea/RollFrame/Roll"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "EEEP Jeová Costa Lima"
+horizontal_alignment = 1
+
+[node name="FadeTop" type="TextureRect" parent="Screen/SafeArea/RollFrame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+offset_bottom = 36.0
+mouse_filter = 2
+texture = SubResource("fade_texture")
+expand_mode = 1
+
+[node name="FadeBottom" type="TextureRect" parent="Screen/SafeArea/RollFrame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+mouse_filter = 2
+texture = SubResource("fade_texture")
+expand_mode = 1
+flip_v = true
+
+[node name="SkipFooter" type="CenterContainer" parent="Screen/SafeArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -60.0
+mouse_filter = 2
+
+[node name="SkipButton" type="Button" parent="Screen/SafeArea/SkipFooter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Pular créditos"
+
+[node name="FinalScreen" type="CenterContainer" parent="Screen/SafeArea"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="FinalColumn" type="VBoxContainer" parent="Screen/SafeArea/FinalScreen"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Thanks" type="Label" parent="Screen/SafeArea/FinalScreen/FinalColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "Obrigado por jogar."
+horizontal_alignment = 1
+
+[node name="Message" type="Label" parent="Screen/SafeArea/FinalScreen/FinalColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "Que as histórias da nossa gente
+continuem a ser contadas."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Gap" type="Control" parent="Screen/SafeArea/FinalScreen/FinalColumn"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SaveStatus" type="Label" parent="Screen/SafeArea/FinalScreen/FinalColumn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.52, 1)
+theme_override_font_sizes/font_size = 17
+text = "Não foi possível salvar a conclusão."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RetryButton" type="Button" parent="Screen/SafeArea/FinalScreen/FinalColumn"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Tentar salvar novamente"
+
+[node name="CloseButton" type="Button" parent="Screen/SafeArea/FinalScreen/FinalColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Voltar"
+
+[node name="MenuButton" type="Button" parent="Screen/SafeArea/FinalScreen/FinalColumn"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Menu principal"

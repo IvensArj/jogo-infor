@@ -22,10 +22,43 @@ func settle() -> void:
 		await get_tree().process_frame
 
 
+func tap(action: StringName) -> void:
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		get_viewport().push_input(event, true)
+
+
 func _run() -> void:
 	get_tree().change_scene_to_file("res://ui/main_menu/main_menu.tscn")
 	await settle()
 	var menu := get_tree().current_scene
+	menu.new_game_button.grab_focus()
+	tap(&"ui_down")
+	check(get_viewport().gui_get_focus_owner().name == &"AudioButton", "menu navega para Configurações")
+	tap(&"ui_down")
+	tap(&"ui_accept")
+	var controls := menu.get_node("ControlsMenu")
+	check(controls.screen.visible and controls.get_node("%Keyboard").has_focus(), "Controles abre na aba Teclado")
+	tap(&"ui_right")
+	tap(&"ui_accept")
+	check(controls.get_node("%Controller").button_pressed and not controls.get_node("%Keyboard").button_pressed, "é possível escolher só a aba Controle pelo teclado")
+	tap(&"ui_focus_next")
+	tap(&"ui_accept")
+	check(controls.get_node("%Touch").button_pressed, "é possível consultar os controles de toque no desktop")
+	tap(&"ui_cancel")
+	check(not controls.screen.visible and get_viewport().gui_get_focus_owner().name == &"ControlsButton", "Voltar restaura o foco no botão Controles")
+	tap(&"ui_down")
+	tap(&"ui_accept")
+	var credits := menu.get_node("Credits")
+	check(credits.screen.visible and credits.skip_button.has_focus(), "Créditos abre a rolagem e recebe foco")
+	tap(&"ui_focus_next")
+	check(credits.skip_button.has_focus(), "Tab mantém o foco nos Créditos")
+	tap(&"ui_accept")
+	check(credits.final_screen.visible and credits.close_button.has_focus(), "pular a rolagem mostra o agradecimento e dá foco a Voltar")
+	tap(&"ui_cancel")
+	check(not credits.screen.visible and get_viewport().gui_get_focus_owner().name == &"CreditsButton", "Voltar fecha os Créditos e restaura foco")
 	var browser: Button = menu.get_node("CenterContainer/VBoxContainer/DevelopmentSceneBrowser")
 	browser.open_browser()
 	check(browser.overlay.visible, "seletor abre")
@@ -80,7 +113,7 @@ func _run() -> void:
 	var plain_menu := preload("res://ui/main_menu/main_menu.tscn").instantiate()
 	plain_menu.get_node("CenterContainer/VBoxContainer/DevelopmentSceneBrowser").free()
 	add_child(plain_menu)
-	check(plain_menu.menu_buttons.size() == 4 and plain_menu.get_node("CenterContainer/VBoxContainer/AudioButton") in plain_menu.menu_buttons, "menu com áudio funciona após remover componente temporário")
+	check(plain_menu.menu_buttons.size() == 6 and plain_menu.get_node("CenterContainer/VBoxContainer/AudioButton") in plain_menu.menu_buttons, "menu com áudio funciona após remover componente temporário")
 	plain_menu.free()
 	print("Scene browser tests: %d verificações, %d falhas." % [checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)

@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://gameplay/player/zahra_player.tscn" id="player"]
+[ext_resource type="Resource" path="res://gameplay/player/profiles/compact.tres" id="compact"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/player_profile.tres" id="audio"]
+
+[sub_resource type="CapsuleShape2D" id="body"]
+radius = 29.0
+height = 208.0
+
+[node name="Player" instance=ExtResource("player")]
+position = Vector2(0, 0)
+movement_profile = ExtResource("compact")
+recovery_bounds = Rect2(-900, -675, 1800, 900)
+
+[node name="CollisionShape2D" parent="." index="0"]
+position = Vector2(0, -88)
+scale = Vector2(1, 1)
+shape = SubResource("body")
+
+[node name="CollisionShape2D" parent="Interactor" index="0"]
+position = Vector2(0, -35)
+
+[node name="InteractionPrompt" parent="." index="2"]
+z_index = 2
+world_offset = Vector2(0, -8)
+
+[node name="Audio" parent="." index="6"]
+profile = ExtResource("audio")
+
+[node name="Zahra" parent="." index="9"]
+scale = Vector2(2.00552885, 2.00552885)

@@ -1,8 +1,8 @@
 # Áudio: configurar músicas e sons no Inspector
 
-O áudio usa recursos nativos do Godot e não exige plugins. Os campos começam
-vazios nas cenas normais: escolher a trilha definitiva continua sendo uma decisão
-da equipe. Execute `scenes/levels/audio_demo.tscn` com **F6** para ouvir os exemplos.
+O áudio usa recursos nativos do Godot. A rua de Zahra usa música adaptativa na
+missão da foto. Execute `scenes/levels/audio_demo.tscn` com **F6** para ouvir os
+exemplos do sistema de áudio.
 
 ## Criar um som reutilizável
 
@@ -34,8 +34,8 @@ Arraste `systems/audio/scene_audio.tscn` para a raiz da cena. Selecione SceneAud
 | Ambience | AudioCue do fundo contínuo, categoria Ambience. |
 | Fade Seconds | Duração da transição; padrão de 0,8 segundo. |
 
-Use apenas um SceneAudio por cena. Campos vazios encerram o áudio anterior;
-uma cena sem SceneAudio também fica sem trilha/ambiente de fundo.
+Use um SceneAudio por cena. Campos vazios encerram o áudio anterior. Cenas sem
+SceneAudio começam em silêncio musical e podem acionar faixas por gatilho.
 A mesma música entre fases continua sem reiniciar. Música diferente faz uma
 transição com duas faixas. Ambiente de fundo faz fade de saída e depois de entrada.
 F6 funciona da mesma forma que entrar na fase pelo menu.
@@ -49,6 +49,45 @@ Consulte também as [opções oficiais de importação WAV](https://docs.godoten
 
 O perfil só entra em vigor depois de a cena ser confirmada. Uma tentativa de
 carregamento cancelada conserva a música e os ambientes anteriores.
+
+## Música da missão da foto
+
+O nó **Musica** de `scenes/levels/Game/rua.tscn` escolhe a faixa conforme a posição
+da Zahra, o progresso da missão e as interfaces abertas. O menu e os interiores
+começam em silêncio musical. Na rua, o ponto **Musica** marca o começo da
+caminhada. A região de busca é medida a partir da portinhola do depósito.
+
+| Trecho de Hidden Island | Situação | Mix antes do controle Música |
+| --- | --- | --- |
+| Caminhada, 0,140–12,800 s | Uma vez por visita, após 0,85 s além do ponto de entrada e antes do pedido de Seu Sebastião. | −36 LUFS |
+| Busca, 39,860–73,690 s | Após o pedido, 0,85 s perto do depósito aciona um loop de 33,83 s. A área tem uma margem de saída de 85 px. Recuar além dela ou pegar a foto encerra o loop. | −35 LUFS |
+| Entrega, 290,050–302,300 s | Uma vez, 0,35 s depois de fechar a conversa de entrega. Ao revisitar ou carregar a rua com a missão concluída, há silêncio. | −33 LUFS |
+
+O gerenciador cruza as faixas em ganho linear com curvas de potência constante.
+A saída volta a ser entrada do mesmo ponto quando a faixa é solicitada durante o
+fade. Diálogos e inspeções reduzem em 10 dB a música que estiver tocando, em
+0,22 s na abertura e 0,65 s na recuperação. O ajuste de volume do jogador é
+aplicado separadamente no bus **Music**.
+
+Os quatro WAVs de `assets/audio/trilhas/` foram medidos em −14,5 LUFS (*deixa a
+gira girá*), −10,9 (*Hidden Island*), −10,8 (*perícia na delícia*) e −16,6
+(*rotina - emicida*). Os cortes usam a abertura, uma passagem com bordas de
+pulso e harmonia próximos e a cauda de *Hidden Island*. Cada arquivo é
+equalizado para abrir espaço para efeitos e ajustado para cerca de −24 LUFS antes
+do ganho do `AudioCue`. O loop cruza os últimos 180 ms com o trecho que antecede
+o começo. Os recortes de caminhada e entrega têm fades gravados nas pontas.
+
+Para regenerar os OGGs, execute `python tools/audio/bake_zahra_music.py` com
+FFmpeg disponível no `PATH`. Ajuste **Volume Db** nos cues de
+`assets/audio/zahra/music/`. O `.gdignore` em `assets/audio/trilhas/` mantém os
+WAVs como fontes de edição, fora da importação do Godot.
+
+A lógica por estado, os trechos em loop e as transições seguem práticas de
+música interativa. [Manual do FMOD Studio](https://www.fmod.com/docs/2.04/studio/authoring-events.html#timeline-logic),
+[guia de projeto do Wwise](https://www.audiokinetic.com/download/documents/WwiseProjectAdventure_en.pdf).
+O recorte, a medição de loudness e a importação seguem a documentação das
+ferramentas. [FFmpeg](https://ffmpeg.org/ffmpeg-filters.html),
+[Godot](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_audio_samples.html).
 
 ## Sons do jogador
 

@@ -84,9 +84,33 @@ func _run() -> void:
 	await _test_npc()
 	await _test_pause()
 	DialogueManager.end_dialogue()
+	await _test_portrait_changes()
 	fixture.free()
 	print("Physics/dialogue tests: %d verificações, %d falhas." % [checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+func _test_portrait_changes() -> void:
+	var first := DialogueLine.new()
+	first.speaker = "Zahra"
+	first.text = "Vou ajudar com o varal."
+	first.portrait = GradientTexture2D.new()
+	var second := DialogueLine.new()
+	second.speaker = "Seu Sebastião"
+	second.text = "Bom dia, Zahra!"
+	second.portrait = GradientTexture2D.new()
+	var data := DialogueData.new()
+	data.lines = [first, second, dialogue.lines[0]]
+	check(DialogueManager.start_dialogue(data), "diálogo aceita linhas com retratos opcionais")
+	await tick()
+	check(ui.portrait.visible and ui.portrait.texture == first.portrait, "retrato acompanha a primeira fala")
+	DialogueManager.next_line()
+	check(ui.portrait.visible and ui.portrait.texture == second.portrait, "troca de falante atualiza o retrato")
+	DialogueManager.next_line()
+	await tick()
+	check(not ui.portrait.visible and ui.portrait.texture == null, "fala sem retrato limpa o espaço da imagem")
+	DialogueManager.end_dialogue()
+	check(not ui.panel.visible and not ui.portrait.visible, "fim do diálogo fecha painel e retrato")
 
 
 func _test_dash() -> void:
@@ -335,6 +359,13 @@ func _test_pause() -> void:
 		menu._unhandled_input(event)
 		check(get_tree().paused and menu.is_open, "Esc/Start abre pausa real")
 		check(menu.resume_button.has_focus(), "pausa mantém foco para navegação")
+		menu.controls_button.grab_focus()
+		menu.controls_button.pressed.emit()
+		var controls := menu.get_node("ControlsMenu")
+		check(controls.screen.visible and get_tree().paused, "Controles pode ser consultado durante a pausa")
+		get_viewport().push_input(event, true)
+		check(not controls.screen.visible and menu.is_open and get_tree().paused, "Esc/Start volta dos Controles para a pausa")
+		check(menu.controls_button.has_focus(), "voltar dos Controles restaura o foco na pausa")
 		var origin := player.position
 		for frame in range(5):
 			await get_tree().process_frame

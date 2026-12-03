@@ -15,6 +15,7 @@ var _busy := false
 
 func _ready() -> void:
 	get_tree().paused = false
+	get_window().title = "Zahra"
 	SaveManager.save_failed.connect(_on_load_failed)
 	SaveManager.transition_finished.connect(_on_transition_finished)
 
@@ -23,6 +24,8 @@ func _ready() -> void:
 	continue_button.pressed.connect(_on_continue)
 	exit_button.pressed.connect(_on_exit)
 	$CenterContainer/VBoxContainer/AudioButton.pressed.connect($AudioSettings.open)
+	$CenterContainer/VBoxContainer/ControlsButton.pressed.connect($ControlsMenu.open)
+	$CenterContainer/VBoxContainer/CreditsButton.pressed.connect($Credits.open)
 
 	# Verifica a existência de um save.
 	continue_button.disabled = not SaveManager.has_save()
@@ -35,6 +38,9 @@ func _ready() -> void:
 	# Esconder antes de calcular vizinhos mantém navegação circular no mobile.
 	exit_button.visible = not OS.has_feature("mobile")
 	_setup_navigation()
+	get_viewport().size_changed.connect(_fit_menu)
+	$CenterContainer.sort_children.connect(func() -> void: _scale_column.call_deferred())
+	_fit_menu()
 
 	# Aplica o foco depois que a interface estiver pronta.
 	_focus_first_button.call_deferred()
@@ -44,39 +50,28 @@ func _ready() -> void:
 # NAVEGAÇÃO
 # ==========================================
 
-func _process(_delta: float) -> void:
-	SafeAreaLayout.fit_control($CenterContainer)
+func _fit_menu() -> void:
+	var view := get_viewport_rect().size
+	var compact := view.aspect() < 1.25
+	var alignment := BoxContainer.ALIGNMENT_CENTER if compact else BoxContainer.ALIGNMENT_BEGIN
+	$CenterContainer.alignment = alignment
+	$Footer.alignment = alignment
+	$PortraitShade.visible = compact
+	SafeAreaLayout.fit_control($CenterContainer, Vector2(38, 28))
+	$CenterContainer.offset_bottom -= 36.0
+	_scale_column.call_deferred()
+
+
+func _scale_column() -> void:
+	SafeAreaLayout.scale_centered($CenterContainer/VBoxContainer, $CenterContainer.size)
 
 
 func _setup_navigation() -> void:
+	var available_buttons: Array[Control] = []
 	for button in menu_buttons:
-		button.focus_mode = Control.FOCUS_ALL
-
-	# Define os vizinhos de foco explicitamente.
-	# Botões desabilitados são ignorados.
-	var available_buttons: Array[Button] = []
-
-	for button in menu_buttons:
-		if not button.disabled and button.visible:
+		if not button.disabled and button.is_visible_in_tree():
 			available_buttons.append(button)
-
-	if available_buttons.is_empty():
-		return
-
-	for i in range(available_buttons.size()):
-		var button := available_buttons[i]
-
-		var previous := available_buttons[
-			(i - 1 + available_buttons.size())
-			% available_buttons.size()
-		]
-
-		var next := available_buttons[
-			(i + 1) % available_buttons.size()
-		]
-
-		button.focus_neighbor_top = button.get_path_to(previous)
-		button.focus_neighbor_bottom = button.get_path_to(next)
+	MenuNavigation.link_vertical(available_buttons)
 
 
 func _focus_first_button() -> void:

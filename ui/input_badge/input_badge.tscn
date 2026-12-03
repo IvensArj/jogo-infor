@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/input_badge/input_badge.gd" id="badge"]
+
+[sub_resource type="StyleBoxFlat" id="key_face"]
+content_margin_left = 7.0
+content_margin_top = 0.0
+content_margin_right = 7.0
+content_margin_bottom = 2.0
+bg_color = Color(0.91, 0.73, 0.47, 1)
+border_width_top = 1
+border_width_bottom = 3
+border_color = Color(0.63, 0.41, 0.24, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="round_face"]
+content_margin_left = 7.0
+content_margin_top = 0.0
+content_margin_right = 7.0
+content_margin_bottom = 2.0
+bg_color = Color(0.91, 0.73, 0.47, 1)
+border_width_top = 1
+border_width_bottom = 3
+border_color = Color(0.63, 0.41, 0.24, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 4
+
+[sub_resource type="FontVariation" id="badge_font"]
+variation_embolden = 0.45
+
+[node name="InputBadge" type="Label"]
+custom_minimum_size = Vector2(26, 26)
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.14, 0.1, 0.075, 1)
+theme_override_fonts/font = SubResource("badge_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("key_face")
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("badge")
+round_face = SubResource("round_face")

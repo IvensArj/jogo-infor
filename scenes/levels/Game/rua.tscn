@@ -1,0 +1,258 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://gameplay/player/zahra_player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://gameplay/camera/camera.tscn" id="camera"]
+[ext_resource type="Script" path="res://gameplay/objects/door/scene_door.gd" id="door"]
+[ext_resource type="Script" path="res://gameplay/player/player_movement_profile.gd" id="movement"]
+[ext_resource type="Script" path="res://systems/abilities/ability_profile.gd" id="abilities"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="pause"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/door.tres" id="door_sound"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/player_profile.tres" id="audio"]
+[ext_resource type="PackedScene" path="res://scenes/levels/Game/missao_foto.tscn" id="mission"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Fundos/rua_integrada_casa_bar.png" id="rua_bar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Fundos/rua_integrada_tiao.png" id="rua_galpao"]
+[ext_resource type="Script" path="res://scenes/levels/Game/rua_music.gd" id="street_music"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/music/caminhada.tres" id="walk_music"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/music/busca.tres" id="search_music"]
+[ext_resource type="Script" path="res://systems/interaction/interactable.gd" id="interactable"]
+[ext_resource type="Script" path="res://systems/audio/audio_cue.gd" id="audio_cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/zahra/suaves/orelhao.wav" id="dial_tone"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/inspectable/inspectable.tscn" id="inspectable"]
+[ext_resource type="Script" path="res://systems/inspection/inspection_data.gd" id="inspection_data"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/rua/cartaz_roda_de_samba.png" id="poster"]
+
+[sub_resource type="Resource" id="street_abilities"]
+script = ExtResource("abilities")
+dash = false
+double_jump = false
+wall_jump = false
+
+[sub_resource type="Resource" id="street_movement"]
+script = ExtResource("movement")
+resource_name = "Rua"
+walk_speed = 146.0
+run_speed = 220.0
+acceleration = 1050.0
+friction = 1450.0
+jump_height = 64.0
+wall_slide_enabled = false
+drop_through_enabled = false
+advanced_abilities = SubResource("street_abilities")
+
+[sub_resource type="RectangleShape2D" id="floor"]
+size = Vector2(2519.52, 40)
+
+[sub_resource type="RectangleShape2D" id="works_barrier"]
+size = Vector2(18, 82)
+
+[sub_resource type="RectangleShape2D" id="door_area"]
+size = Vector2(30, 52)
+
+[sub_resource type="RectangleShape2D" id="phone_area"]
+size = Vector2(30, 44)
+
+[sub_resource type="RectangleShape2D" id="poster_area"]
+size = Vector2(12, 42)
+
+[sub_resource type="Resource" id="phone_sound"]
+resource_name = "Tom do orelhão"
+script = ExtResource("audio_cue")
+streams = Array[AudioStream]([ExtResource("dial_tone")])
+volume_db = -26.0
+minimum_interval = 1.0
+max_instances = 1
+
+[sub_resource type="Resource" id="poster_content"]
+script = ExtResource("inspection_data")
+title = "Roda de samba"
+body = "Domingo, às quatro.\nDona Lúcia abre a roda de samba.\nPode trazer cadeira."
+image = ExtResource("poster")
+
+[sub_resource type="CapsuleShape2D" id="street_body"]
+radius = 24.0
+height = 76.0
+
+[sub_resource type="Shader" id="background_join"]
+code = "shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D left_panel : source_color, filter_nearest, repeat_disable;
+uniform sampler2D right_panel : source_color, filter_nearest, repeat_disable;
+uniform vec2 left_strip;
+uniform vec2 right_strip;
+uniform float left_uv_width;
+uniform float right_uv_width;
+
+void fragment() {
+	float from_edge = abs(UV.x * 2.0 - 1.0);
+	vec2 left_uv = vec2(1.0 - from_edge * left_uv_width, mix(left_strip.x, left_strip.y, UV.y));
+	vec2 right_uv = vec2(from_edge * right_uv_width, mix(right_strip.x, right_strip.y, UV.y));
+	COLOR = mix(texture(left_panel, left_uv), texture(right_panel, right_uv), smoothstep(0.0, 1.0, UV.x));
+}
+"
+
+[sub_resource type="ShaderMaterial" id="continuous_background"]
+shader = SubResource("background_join")
+shader_parameter/left_panel = ExtResource("rua_bar")
+shader_parameter/right_panel = ExtResource("rua_galpao")
+shader_parameter/left_strip = Vector2(0, 0.98708)
+shader_parameter/right_strip = Vector2(0.078729, 1)
+shader_parameter/left_uv_width = 0.016443
+shader_parameter/right_uv_width = 0.015347
+
+[node name="Rua" type="Node2D"]
+
+[node name="Cenario" type="Node2D" parent="."]
+texture_filter = 1
+z_index = -1
+
+[node name="Ceu" type="Polygon2D" parent="Cenario"]
+color = Color(0.51, 0.648, 0.704, 1)
+polygon = PackedVector2Array(0, -400, 2519.52, -400, 2519.52, 449, 0, 449)
+
+[node name="Asfalto" type="Polygon2D" parent="Cenario"]
+color = Color(0.39, 0.33, 0.3, 1)
+polygon = PackedVector2Array(0, 449, 2519.52, 449, 2519.52, 1000, 0, 1000)
+
+[node name="CasaEBAR" type="Sprite2D" parent="Cenario"]
+position = Vector2(0, 113)
+scale = Vector2(0.56, 0.56)
+texture = ExtResource("rua_bar")
+centered = false
+
+[node name="CasaEGalpaoDoTiao" type="Sprite2D" parent="Cenario"]
+position = Vector2(1216.32, 78.8)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("rua_galpao")
+centered = false
+
+[node name="EmendaDosFundos" type="ColorRect" parent="Cenario"]
+material = SubResource("continuous_background")
+offset_left = 1196.32
+offset_top = 113.0
+offset_right = 1236.32
+offset_bottom = 513.2
+mouse_filter = 2
+
+[node name="Chao" type="StaticBody2D" parent="."]
+position = Vector2(1259.76, 450)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Chao"]
+shape = SubResource("floor")
+
+[node name="InterdicaoDaCalcada" type="StaticBody2D" parent="."]
+position = Vector2(193.76, 430)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InterdicaoDaCalcada"]
+position = Vector2(0, -41)
+shape = SubResource("works_barrier")
+
+[node name="Entradas" type="Node2D" parent="."]
+
+[node name="DaSala" type="Marker2D" parent="Entradas"]
+position = Vector2(410, 414)
+
+[node name="PontoDoSebastiao" type="Marker2D" parent="."]
+position = Vector2(1754.72, 430)
+
+[node name="MissaoFoto" parent="PontoDoSebastiao" instance=ExtResource("mission")]
+
+[node name="Player" parent="." node_paths=PackedStringArray("spawn_point") instance=ExtResource("player")]
+position = Vector2(410, 414)
+spawn_point = NodePath("../Entradas/DaSala")
+movement_profile = SubResource("street_movement")
+recovery_bounds = Rect2(-410, -180, 2519.52, 720)
+
+[node name="CollisionShape2D" parent="Player" index="0"]
+position = Vector2(0, -22)
+shape = SubResource("street_body")
+
+[node name="InteractionPrompt" parent="Player" index="2"]
+world_offset = Vector2(0, 4)
+
+[node name="Audio" parent="Player" index="6"]
+profile = ExtResource("audio")
+
+[node name="Zahra" parent="Player" index="9"]
+scale = Vector2(0.78, 0.78)
+
+[node name="Camera" parent="." node_paths=PackedStringArray("target") instance=ExtResource("camera")]
+zoom = Vector2(2.3, 2.3)
+limit_left = 0
+limit_top = 60
+limit_right = 2519
+limit_bottom = 500
+target = NodePath("../Player")
+
+[node name="PortaDaZahra" type="Area2D" parent="."]
+position = Vector2(374, 404)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("door")
+interaction_name = "Porta de casa"
+action_text = "Voltar para a sala"
+show_when_locked = false
+interaction_sound = ExtResource("door_sound")
+destination_scene = "res://scenes/levels/Game/sala.tscn"
+destination_entrance = NodePath("Entradas/DaRua")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PortaDaZahra"]
+shape = SubResource("door_area")
+
+[node name="PromptAnchor" type="Marker2D" parent="PortaDaZahra"]
+position = Vector2(0, -78)
+
+[node name="Orelhao" type="Area2D" parent="."]
+position = Vector2(576, 403)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("interactable")
+interaction_name = "Orelhão"
+action_text = "Testar o orelhão"
+interaction_sound = SubResource("phone_sound")
+spatial_audio = true
+audio_max_distance = 180.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Orelhao"]
+shape = SubResource("phone_area")
+
+[node name="PromptAnchor" type="Marker2D" parent="Orelhao"]
+position = Vector2(0, -66)
+
+[node name="CartazDaRoda" parent="." instance=ExtResource("inspectable")]
+position = Vector2(1592, 401)
+interaction_name = "Cartaz da roda"
+action_text = "Ler o cartaz"
+content = SubResource("poster_content")
+persistent_read = false
+
+[node name="Visual" parent="CartazDaRoda" index="0"]
+visible = false
+
+[node name="CollisionShape2D" parent="CartazDaRoda" index="1"]
+position = Vector2(0, 0)
+shape = SubResource("poster_area")
+
+[node name="Arte" type="Sprite2D" parent="CartazDaRoda"]
+texture_filter = 4
+position = Vector2(0, -24)
+scale = Vector2(0.1125, 0.1125)
+texture = ExtResource("poster")
+
+[node name="PromptAnchor" type="Marker2D" parent="CartazDaRoda"]
+position = Vector2(0, -60)
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause")]
+
+[node name="Musica" type="Node2D" parent="." node_paths=PackedStringArray("player", "deposit_gate")]
+position = Vector2(700, 0)
+script = ExtResource("street_music")
+player = NodePath("../Player")
+deposit_gate = NodePath("../PontoDoSebastiao/MissaoFoto/Portinhola")
+walk_music = ExtResource("walk_music")
+search_music = ExtResource("search_music")
+
+[editable path="Player"]
+[editable path="CartazDaRoda"]

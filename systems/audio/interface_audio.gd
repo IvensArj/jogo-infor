@@ -28,6 +28,8 @@ func _connect_buttons(root: Node) -> void:
 			child.focus_entered.connect(_focused)
 			child.mouse_entered.connect(_hover.bind(child))
 			child.pressed.connect(_confirmed)
+		elif child is Slider:
+			child.focus_entered.connect(_focused)
 		_connect_buttons(child)
 
 func _hover(button: BaseButton) -> void:

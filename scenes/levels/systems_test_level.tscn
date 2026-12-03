@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/levels/systems_test/systems_test_level.gd" id="Level"]
-[ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="Player"]
+[ext_resource type="PackedScene" path="res://gameplay/player/zahra_player.tscn" id="Player"]
 [ext_resource type="PackedScene" path="res://gameplay/camera/camera.tscn" id="Camera"]
 [ext_resource type="PackedScene" path="res://gameplay/objects/inspectable/inspectable.tscn" id="Inspectable"]
 [ext_resource type="PackedScene" path="res://gameplay/objects/event_trigger/event_trigger.tscn" id="Trigger"]
@@ -79,9 +79,6 @@ color = Color(0.08, 0.12, 0.18, 1)
 
 [node name="Player" parent="." instance=ExtResource("Player")]
 position = Vector2(60, 400)
-[node name="Visual" parent="Player" index="6"]
-polygon = PackedVector2Array(-16, -30, 16, -30, 16, 14, -16, 14)
-color = Color(0.3, 0.8, 1, 1)
 [node name="Camera" parent="." instance=ExtResource("Camera")]
 position = Vector2(150, 260)
 limit_left = -100

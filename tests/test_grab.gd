@@ -1,5 +1,7 @@
 extends "res://tests/platform_fixture.gd"
 
+const ZAHRA := preload("res://gameplay/player/zahra_player.tscn")
+
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -14,7 +16,8 @@ func _run() -> void:
 	for hz in [60, 120]:
 		Engine.physics_ticks_per_second = hz
 		for side in [-1, 1]:
-			await reset_fixture()
+			await reset_fixture(Vector2(0, -16), ZAHRA)
+			var avatar := player.get_node("Zahra") as AnimatedSprite2D
 			body(Vector2(0, 10), Vector2(2000, 20))
 			var crate := box(Vector2(side * 46, 0))
 			await tick(5)
@@ -28,17 +31,22 @@ func _run() -> void:
 			Input.action_press("grab")
 			await tick(2)
 			check(player.is_grabbing(), "F inicia agarrão")
+			check(avatar.animation == &"grab" and avatar.flip_h == (side < 0), "pose de segurar encara o objeto")
 			var offset := crate.global_position.x - player.global_position.x
 			initial = crate.global_position.x
 			Input.action_press("move_right")
 			await tick(hz / 2)
 			check(crate.global_position.x > initial + 20, "movimento coordenado para a direita")
+			var right_pose := &"push" if side > 0 else &"pull"
+			check(avatar.animation == right_pose and avatar.flip_h == (side < 0), "arrasto para a direita troca a passada")
 			check(absf(crate.global_position.x - player.global_position.x - offset) < 4.0, "preserva distância ao empurrar/puxar")
 			Input.action_release("move_right")
 			Input.action_press("move_left")
 			await tick(hz)
 			check(crate.global_position.x < initial - 10, "reversão move para a esquerda")
 			check(player.facing == side, "personagem continua olhando para objeto")
+			var left_pose := &"push" if side < 0 else &"pull"
+			check(avatar.animation == left_pose and avatar.flip_h == (side < 0), "reversão alterna entre empurrar e puxar")
 			check(absf(crate.global_position.x - player.global_position.x - offset) < 4.0, "preserva distância na reversão")
 			Input.action_press("dash")
 			await tick(2)
@@ -71,7 +79,7 @@ func _test_passable_platform() -> void:
 	Input.action_release("move_right")
 	check(player.position.x > 110, "atravessa bloco pelos lados")
 	check(absf(platform.position.x - 70) < 0.2 and absf(platform.position.y) < 0.2, "passar por dentro não desloca bloco")
-	await reset_fixture(Vector2(0, -16))
+	await reset_fixture(Vector2(0, -16), ZAHRA)
 	body(Vector2(0, 10), Vector2(800, 20))
 	platform = box(Vector2(0, 0), "platform")
 	await tick(4)
@@ -84,6 +92,7 @@ func _test_passable_platform() -> void:
 	Input.action_press("jump")
 	await tick(2)
 	check(player.drop_controller.is_active(), "baixo e pulo atravessam o bloco para descer")
+	check(player.get_node("Zahra").animation == &"drop_through", "passar pela plataforma usa a pose recolhida")
 	await tick(60)
 	check(player.is_on_floor() and absf(PlatformMotion.bounds(player).end.y) < 0.5, "descida termina no piso")
 	check(player.get_collision_exceptions().is_empty(), "descida do bloco limpa exceções")
@@ -219,9 +228,18 @@ func _test_variants() -> void:
 
 
 func _test_inputs() -> void:
-	check(InputMap.action_get_events("grab")[0].physical_keycode == KEY_F, "F cadastrado")
-	check(InputMap.action_get_events("grab")[1].axis == JOY_AXIS_TRIGGER_RIGHT, "RT cadastrado")
-	check(InputMap.action_get_events("grab")[1].device == -1, "RT aceita qualquer índice de controle")
+	var binding := InputMap.action_get_events("grab")[0] as InputEventKey
+	check(binding != null and binding.physical_keycode != KEY_NONE, "tecla física cadastrada")
+	if binding != null:
+		for pressed in [true, false]:
+			var key := InputEventKey.new()
+			key.physical_keycode = binding.physical_keycode
+			key.pressed = pressed
+			Input.parse_input_event(key)
+			await tick(2)
+			check(Input.is_action_pressed("grab") == pressed, "tecla cadastrada aciona e libera agarrar")
+	check(InputMap.action_get_events("grab")[1].axis == JOY_AXIS_TRIGGER_LEFT, "LT cadastrado")
+	check(InputMap.action_get_events("grab")[1].device == -1, "LT aceita qualquer índice de controle")
 	var first := TouchActionSource.new()
 	var second := TouchActionSource.new()
 	first.set_strength(&"grab", 1)
@@ -236,11 +254,11 @@ func _test_inputs() -> void:
 	for strength in [0.9, 0.0]:
 		var trigger := InputEventJoypadMotion.new()
 		trigger.device = 2
-		trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+		trigger.axis = JOY_AXIS_TRIGGER_LEFT
 		trigger.axis_value = strength
 		Input.parse_input_event(trigger)
 		await tick(2)
-		check(Input.is_action_pressed("grab") == (strength > 0), "RT funciona fora do primeiro controle")
+		check(Input.is_action_pressed("grab") == (strength > 0), "LT funciona fora do primeiro controle")
 	var hud: Node = InputDeviceManager.touch_controls
 	check(hud.buttons.has(&"grab"), "HUD compartilha ação grab")
 	check(hud._get_configuration_warnings().is_empty(), "botões touch sem sobreposição")

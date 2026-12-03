@@ -119,20 +119,24 @@ func try_drop(blocked: bool) -> bool:
 	var ignored: Array[RID] = []
 	for surface in supports:
 		ignored.append(surface.rid)
-	var crouch_shape: RectangleShape2D = _actor.crouching_shape
-	var exit_rect := Rect2(Vector2(rect.get_center().x - crouch_shape.size.x * 0.5, surface_rect.end.y + 2.0), crouch_shape.size)
-	if not _hits(exit_rect, PlatformMotion.WORLD_MASK, ignored).is_empty():
-		return false
-	# Verifica também o caminho, para não atravessar um sólido entre o apoio e a saída.
+	var crouch_shape: Shape2D = _actor.crouching_shape
+	var start: Transform2D = _actor.global_transform * Transform2D(0, _actor.crouching_position)
+	var exit_pose := start
+	exit_pose.origin.y = surface_rect.end.y + 2.0 + (start * crouch_shape.get_rect()).size.y * 0.5
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = crouch_shape
-	query.transform = _actor.global_transform * Transform2D(0, _actor.crouching_position)
+	query.transform = exit_pose
 	query.collision_mask = PlatformMotion.WORLD_MASK
 	var excluded: Array[RID] = ignored.duplicate()
 	excluded.append(_actor.get_rid())
 	query.exclude = excluded
-	query.motion = Vector2(0, exit_rect.get_center().y - query.transform.origin.y)
-	var fractions := _actor.get_world_2d().direct_space_state.cast_motion(query)
+	var space := _actor.get_world_2d().direct_space_state
+	if not space.intersect_shape(query, 1).is_empty():
+		return false
+	# Verifica também o caminho entre o apoio e a saída.
+	query.transform = start
+	query.motion = exit_pose.origin - start.origin
+	var fractions := space.cast_motion(query)
 	if fractions[0] < 1.0:
 		return false
 	_actor.get_node("GrabController").release(&"drop_through", true)

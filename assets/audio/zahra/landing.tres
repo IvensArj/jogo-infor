@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AudioCue" format=3]
+
+[ext_resource type="Script" path="res://systems/audio/audio_cue.gd" id="cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/zahra/suaves/pouso.wav" id="clip_1"]
+
+[resource]
+resource_name = "Aterrissagem"
+script = ExtResource("cue")
+streams = Array[AudioStream]([ExtResource("clip_1")])
+volume_db = -24.0
+pitch_min = 0.92
+pitch_max = 0.98
+max_instances = 1

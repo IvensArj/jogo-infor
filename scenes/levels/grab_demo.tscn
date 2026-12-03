@@ -1,129 +1,183 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene format=3 uid="uid://dmiw8oaotqvjh"]
 
-[ext_resource type="PackedScene" path="res://gameplay/player/player.tscn" id="player"]
-[ext_resource type="PackedScene" path="res://gameplay/camera/camera.tscn" id="camera"]
-[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/light_block.tscn" id="light"]
+[ext_resource type="PackedScene" uid="uid://cqyn8n78hqb72" path="res://gameplay/camera/camera.tscn" id="camera"]
 [ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/heavy_block.tscn" id="heavy"]
-[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/rail_block.tscn" id="rail"]
-[ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="pause"]
-[ext_resource type="PackedScene" path="res://ui/development_scene_browser/return_toolbar.tscn" id="return"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/light_block.tscn" id="light"]
 [ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/platform_block.tscn" id="passable"]
+[ext_resource type="PackedScene" uid="uid://dt7mgt15prhgh" path="res://ui/pause_menu/pause_menu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://gameplay/player/zahra_player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://gameplay/objects/grabbable/rail_block.tscn" id="rail"]
+[ext_resource type="PackedScene" path="res://ui/development_scene_browser/return_toolbar.tscn" id="return"]
+
 [sub_resource type="RectangleShape2D" id="floor"]
 size = Vector2(2200, 48)
-[sub_resource type="RectangleShape2D" id="platform"]
-size = Vector2(240, 12)
+
 [sub_resource type="RectangleShape2D" id="wall"]
 size = Vector2(32, 80)
+
+[sub_resource type="RectangleShape2D" id="platform"]
+size = Vector2(240, 12)
+
 [sub_resource type="RectangleShape2D" id="ledge"]
 size = Vector2(260, 32)
 
-[node name="GrabDemo" type="Node2D"]
+[node name="GrabDemo" type="Node2D" unique_id=435910445]
 
-[node name="Background" type="Polygon2D" parent="."]
+[node name="Background" type="Polygon2D" parent="." unique_id=1145292055]
 z_index = -10
-polygon = PackedVector2Array(-1200, -1000, 3500, -1000, 3500, 1700, -1200, 1700)
 color = Color(0.055, 0.08, 0.12, 1)
+polygon = PackedVector2Array(-1200, -1000, 3500, -1000, 3500, 1700, -1200, 1700)
 
-[node name="Player" parent="." instance=ExtResource("player")]
+[node name="Player" parent="." unique_id=1881862235 instance=ExtResource("player")]
 position = Vector2(150, 404)
 recovery_bounds = Rect2(-1500, -1500, 4500, 3000)
 
-[node name="Camera" parent="." node_paths=PackedStringArray("target") instance=ExtResource("camera")]
-target = NodePath("../Player")
+[node name="Camera" parent="." unique_id=2077534841 node_paths=PackedStringArray("target") instance=ExtResource("camera")]
 limit_left = 0
 limit_top = 0
 limit_right = 2200
 limit_bottom = 720
+target = NodePath("../Player")
 
-[node name="Floor" type="StaticBody2D" parent="."]
+[node name="Floor" type="StaticBody2D" parent="." unique_id=1495781247]
 position = Vector2(1100, 444)
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
-shape = SubResource("floor")
-[node name="Visual" type="Polygon2D" parent="Floor"]
-polygon = PackedVector2Array(-1100, -24, 1100, -24, 1100, 24, -1100, 24)
-color = Color(0.19, 0.26, 0.32, 1)
 
-[node name="Light" parent="." instance=ExtResource("light")]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor" unique_id=714723214]
+shape = SubResource("floor")
+
+[node name="Visual" type="Polygon2D" parent="Floor" unique_id=254239140]
+color = Color(0.19, 0.26, 0.32, 1)
+polygon = PackedVector2Array(-1100, -24, 1100, -24, 1100, 24, -1100, 24)
+
+[node name="Light" parent="." unique_id=713590571 instance=ExtResource("light")]
 position = Vector2(230, 420)
-[node name="Heavy" parent="." instance=ExtResource("heavy")]
+
+[node name="Heavy" parent="." unique_id=134752192 instance=ExtResource("heavy")]
 position = Vector2(470, 420)
-[node name="Rail" parent="." instance=ExtResource("rail")]
+
+[node name="Rail" parent="." unique_id=71883687 instance=ExtResource("rail")]
 position = Vector2(760, 420)
 
-[node name="Wall" type="StaticBody2D" parent="."]
+[node name="Wall" type="StaticBody2D" parent="." unique_id=772755459]
 position = Vector2(940, 380)
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Wall"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Wall" unique_id=262694215]
 shape = SubResource("wall")
-[node name="Visual" type="Polygon2D" parent="Wall"]
-polygon = PackedVector2Array(-16, -40, 16, -40, 16, 40, -16, 40)
+
+[node name="Visual" type="Polygon2D" parent="Wall" unique_id=1465975671]
 color = Color(0.7, 0.28, 0.32, 1)
+polygon = PackedVector2Array(-16, -40, 16, -40, 16, 40, -16, 40)
 
-[node name="UpperPlatform" type="StaticBody2D" parent="."]
-collision_layer = 16
+[node name="UpperPlatform" type="StaticBody2D" parent="." unique_id=1149932104]
 position = Vector2(1150, 346)
-[node name="CollisionShape2D" type="CollisionShape2D" parent="UpperPlatform"]
-shape = SubResource("platform")
-one_way_collision = true
-[node name="Visual" type="Polygon2D" parent="UpperPlatform"]
-polygon = PackedVector2Array(-120, -6, 120, -6, 120, 6, -120, 6)
-color = Color(0.36, 0.75, 0.85, 1)
-
-[node name="TopPlatform" type="StaticBody2D" parent="."]
 collision_layer = 16
-position = Vector2(1150, 266)
-[node name="CollisionShape2D" type="CollisionShape2D" parent="TopPlatform"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="UpperPlatform" unique_id=274344382]
 shape = SubResource("platform")
 one_way_collision = true
-[node name="Visual" type="Polygon2D" parent="TopPlatform"]
-polygon = PackedVector2Array(-120, -6, 120, -6, 120, 6, -120, 6)
-color = Color(0.36, 0.75, 0.85, 1)
 
-[node name="Ledge" type="StaticBody2D" parent="."]
+[node name="Visual" type="Polygon2D" parent="UpperPlatform" unique_id=1219461035]
+color = Color(0.36, 0.75, 0.85, 1)
+polygon = PackedVector2Array(-120, -6, 120, -6, 120, 6, -120, 6)
+
+[node name="TopPlatform" type="StaticBody2D" parent="." unique_id=881343135]
+position = Vector2(1150, 266)
+collision_layer = 16
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TopPlatform" unique_id=274362529]
+shape = SubResource("platform")
+one_way_collision = true
+
+[node name="Visual" type="Polygon2D" parent="TopPlatform" unique_id=1478916398]
+color = Color(0.36, 0.75, 0.85, 1)
+polygon = PackedVector2Array(-120, -6, 120, -6, 120, 6, -120, 6)
+
+[node name="Ledge" type="StaticBody2D" parent="." unique_id=1706376374]
 position = Vector2(1530, 336)
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Ledge"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ledge" unique_id=1002748889]
 shape = SubResource("ledge")
-[node name="Visual" type="Polygon2D" parent="Ledge"]
-polygon = PackedVector2Array(-130, -16, 130, -16, 130, 16, -130, 16)
+
+[node name="Visual" type="Polygon2D" parent="Ledge" unique_id=1212837596]
 color = Color(0.19, 0.26, 0.32, 1)
-[node name="EdgeBox" parent="." instance=ExtResource("light")]
+polygon = PackedVector2Array(-130, -16, 130, -16, 130, 16, -130, 16)
+
+[node name="EdgeBox" parent="." unique_id=237254083 instance=ExtResource("light")]
 position = Vector2(1500, 320)
 
-[node name="LightLabel" type="Label" parent="."]
-position = Vector2(180, 255)
-text = "CAIXA LEVE\nEmpurre e puxe"
-[node name="HeavyLabel" type="Label" parent="."]
-position = Vector2(415, 255)
-text = "BLOCO PESADO\nMais lento"
-[node name="RailLabel" type="Label" parent="."]
-position = Vector2(690, 255)
-text = "TRILHO\nCurso limitado"
-[node name="PlatformLabel" type="Label" parent="."]
-position = Vector2(1030, 165)
-text = "PLATAFORMAS\nBaixo + Pulo para descer"
-[node name="EdgeLabel" type="Label" parent="."]
-position = Vector2(1410, 220)
-text = "BORDA\nO arrasto para antes do fim"
+[node name="LightLabel" type="Label" parent="." unique_id=2003014212]
+offset_left = 180.0
+offset_top = 255.0
+offset_right = 180.0
+offset_bottom = 255.0
+text = "CAIXA LEVE
+Empurre e puxe"
 
-[node name="Instructions" type="CanvasLayer" parent="."]
-[node name="Panel" type="PanelContainer" parent="Instructions"]
+[node name="HeavyLabel" type="Label" parent="." unique_id=1897835955]
+offset_left = 415.0
+offset_top = 255.0
+offset_right = 415.0
+offset_bottom = 255.0
+text = "BLOCO PESADO
+Mais lento"
+
+[node name="RailLabel" type="Label" parent="." unique_id=2069681688]
+offset_left = 690.0
+offset_top = 255.0
+offset_right = 690.0
+offset_bottom = 255.0
+text = "TRILHO
+Curso limitado"
+
+[node name="PlatformLabel" type="Label" parent="." unique_id=578564511]
+offset_left = 1030.0
+offset_top = 165.0
+offset_right = 1030.0
+offset_bottom = 165.0
+text = "PLATAFORMAS
+Baixo + Pulo para descer"
+
+[node name="EdgeLabel" type="Label" parent="." unique_id=1760256512]
+offset_left = 1410.0
+offset_top = 220.0
+offset_right = 1410.0
+offset_bottom = 220.0
+text = "BORDA
+O arrasto para antes do fim"
+
+[node name="Instructions" type="CanvasLayer" parent="." unique_id=7501703]
+
+[node name="Panel" type="PanelContainer" parent="Instructions" unique_id=86713995]
 offset_left = 20.0
 offset_top = 20.0
 offset_right = 620.0
 offset_bottom = 110.0
-[node name="Margin" type="MarginContainer" parent="Instructions/Panel"]
+
+[node name="Margin" type="MarginContainer" parent="Instructions/Panel" unique_id=940368058]
+layout_mode = 2
 theme_override_constants/margin_left = 16
-theme_override_constants/margin_right = 16
 theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 10
-[node name="Text" type="Label" parent="Instructions/Panel/Margin"]
-text = "AGARRAR E ARRASTAR\nSegure Agarrar (F / RT / R2) e use esquerda ou direita.\nPulo solta o objeto. Baixo + Pulo desce uma plataforma."
 
-[node name="PauseMenu" parent="." instance=ExtResource("pause")]
-main_menu_path = "res://ui/main_menu/main_menu.tscn"
-[node name="ReturnToolbar" parent="." instance=ExtResource("return")]
+[node name="Text" type="Label" parent="Instructions/Panel/Margin" unique_id=253194306]
+layout_mode = 2
+text = "AGARRAR E ARRASTAR
+Segure Agarrar (Ctrl / LT / L2) e use esquerda ou direita.
+Pulo solta o objeto. Baixo + Pulo desce uma plataforma."
 
-[node name="PassableBlock" parent="." instance=ExtResource("passable")]
+[node name="PauseMenu" parent="." unique_id=292168284 instance=ExtResource("pause")]
+
+[node name="ReturnToolbar" parent="." unique_id=1155661280 instance=ExtResource("return")]
+
+[node name="PassableBlock" parent="." unique_id=1028802055 instance=ExtResource("passable")]
 position = Vector2(1850, 420)
-[node name="PassableLabel" type="Label" parent="."]
-position = Vector2(1730, 255)
-text = "BLOCO ATRAVESSÁVEL\nPasse pelos lados, suba e desça.\nSegure F ao lado para arrastar."
+
+[node name="PassableLabel" type="Label" parent="." unique_id=1550481480]
+offset_left = 1730.0
+offset_top = 255.0
+offset_right = 1730.0
+offset_bottom = 255.0
+text = "BLOCO ATRAVESSÁVEL
+Passe pelos lados, suba e desça.
+Segure Agarrar ao lado para arrastar."

@@ -1,0 +1,144 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/Game/interior_room.tscn" id="room"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Fundos/sala_pixel.png" id="art"]
+[ext_resource type="Script" path="res://gameplay/objects/door/scene_door.gd" id="door"]
+[ext_resource type="Script" path="res://gameplay/objects/inspectable/inspectable.gd" id="inspectable"]
+[ext_resource type="Script" path="res://systems/inspection/inspection_data.gd" id="inspection_data"]
+[ext_resource type="PackedScene" path="res://ui/inspection/inspection_ui.tscn" id="inspection_ui"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/door.tres" id="door_sound"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/letter.tres" id="letter_sound"]
+[ext_resource type="Resource" path="res://assets/audio/zahra/letter_close.tres" id="letter_close"]
+[ext_resource type="Script" path="res://systems/interaction/requirements/interaction_requirement.gd" id="requirement"]
+[ext_resource type="Script" path="res://systems/interaction/requirements/event_requirement.gd" id="event_requirement"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Fundos/sala_retoque_carta.png" id="letter_retouch"]
+[ext_resource type="Shader" path="res://scenes/levels/Game/room_pixel_art.gdshader" id="pixels"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/carta_vo.png" id="letter_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/papel_carta_vo.png" id="paper_sprite"]
+
+[sub_resource type="ShaderMaterial" id="retouch_material"]
+shader = ExtResource("pixels")
+shader_parameter/grid_width = 256
+
+[sub_resource type="AtlasTexture" id="letter_paper"]
+atlas = ExtResource("paper_sprite")
+region = Rect2(139, 35, 1008, 1151)
+
+[sub_resource type="RectangleShape2D" id="door_area"]
+size = Vector2(78, 164)
+
+[sub_resource type="RectangleShape2D" id="letter_area"]
+size = Vector2(42, 30)
+
+[sub_resource type="RectangleShape2D" id="street_door_area"]
+size = Vector2(24, 72)
+
+[sub_resource type="Resource" id="letter"]
+script = ExtResource("inspection_data")
+title = "Carta na porta"
+body = "Zahra,\n\nFui ver o Seu Sebastião. Quando acordar, encontra a gente no portão da casa dele. Ele separou uma foto que eu queria te mostrar.\n\nVô"
+
+[sub_resource type="Resource" id="letter_read"]
+script = ExtResource("event_requirement")
+event_id = "sala/carta_da_porta"
+failure_message = "Leia a carta antes de sair."
+
+[node name="Sala" instance=ExtResource("room")]
+
+[node name="Fundo" parent="Cenario" index="0"]
+texture = ExtResource("art")
+
+[node name="RetoqueDoEnvelope" type="Sprite2D" parent="Cenario" index="1"]
+texture_filter = 4
+material = SubResource("retouch_material")
+position = Vector2(745, 351.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("letter_retouch")
+centered = false
+region_enabled = true
+region_rect = Rect2(1490, 703, 113, 70)
+
+[node name="Piso" parent="Colisoes/Limites" index="0"]
+position = Vector2(418, 422)
+
+[node name="PortaDoQuarto" type="Area2D" parent="Interacoes" index="0"]
+position = Vector2(59, 296)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("door")
+interaction_name = "Porta do quarto"
+action_text = "Voltar ao quarto"
+show_when_locked = false
+interaction_sound = ExtResource("door_sound")
+destination_scene = "res://scenes/levels/Game/quarto.tscn"
+destination_entrance = NodePath("Entradas/DaSala")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interacoes/PortaDoQuarto"]
+shape = SubResource("door_area")
+
+[node name="PromptAnchor" type="Marker2D" parent="Interacoes/PortaDoQuarto"]
+position = Vector2(54, -109)
+
+[node name="Carta" type="Area2D" parent="Interacoes" index="1"]
+position = Vector2(773, 369)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("inspectable")
+interaction_name = "Carta na porta"
+action_text = "Ler a carta"
+show_when_locked = false
+interaction_sound = ExtResource("letter_sound")
+content = SubResource("letter")
+persistent_id = "sala/carta_da_porta"
+hide_after_read = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interacoes/Carta"]
+shape = SubResource("letter_area")
+
+[node name="PromptAnchor" type="Marker2D" parent="Interacoes/Carta"]
+position = Vector2(-37, -177)
+
+[node name="Envelope" type="Sprite2D" parent="Interacoes/Carta"]
+texture_filter = 1
+position = Vector2(0, -0.75)
+scale = Vector2(0.02811245, 0.02811245)
+texture = ExtResource("letter_sprite")
+region_enabled = true
+region_rect = Rect2(210, 84, 1245, 772)
+
+[node name="PortaDaRua" type="Area2D" parent="Interacoes" index="2"]
+position = Vector2(814, 369)
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("door")
+interaction_name = "Porta da rua"
+action_text = "Sair para a rua"
+show_when_locked = false
+requirements = Array[ExtResource("requirement")]([SubResource("letter_read")])
+interaction_sound = ExtResource("door_sound")
+destination_scene = "res://scenes/levels/Game/rua.tscn"
+destination_entrance = NodePath("Entradas/DaSala")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interacoes/PortaDaRua"]
+shape = SubResource("street_door_area")
+
+[node name="PromptAnchor" type="Marker2D" parent="Interacoes/PortaDaRua"]
+position = Vector2(-65, -177)
+
+[node name="Inicio" parent="Entradas" index="0"]
+position = Vector2(121, 374)
+
+[node name="DaRua" type="Marker2D" parent="Entradas" index="1"]
+position = Vector2(802, 374)
+
+[node name="Player" parent="." index="5"]
+position = Vector2(121, 374)
+
+[node name="InspectionUI" parent="." index="8" instance=ExtResource("inspection_ui")]
+maximum_panel_size = Vector2(490, 500)
+paper_texture = SubResource("letter_paper")
+
+[node name="InterfaceAudio" parent="InspectionUI" index="0"]
+close_sound = ExtResource("letter_close")
+
+[editable path="InspectionUI"]

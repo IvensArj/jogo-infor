@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/menu_style/menu_hint.gd" id="hint"]
+[ext_resource type="PackedScene" path="res://ui/input_badge/input_badge.tscn" id="badge"]
+
+[node name="MenuHint" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 9
+script = ExtResource("hint")
+
+[node name="Key" parent="." instance=ExtResource("badge")]
+layout_mode = 2
+text = "Esc"
+
+[node name="Caption" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Retomar"

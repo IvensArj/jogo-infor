@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PlayerMovementProfile" format=3 uid="uid://h1y7jlh0bbag"]
+
+[ext_resource type="Script" uid="uid://dcnbpu7ig3n1a" path="res://systems/abilities/ability_profile.gd" id="abilities"]
+[ext_resource type="Script" uid="uid://s5fe8qei0vmp" path="res://gameplay/player/player_movement_profile.gd" id="movement"]
+
+[sub_resource type="Resource" id="interior_abilities"]
+script = ExtResource("abilities")
+dash = false
+double_jump = false
+wall_jump = false
+
+[resource]
+resource_name = "Ambiente compacto"
+script = ExtResource("movement")
+walk_speed = 245.0
+run_speed = 350.0
+jump_height = 162.0
+wall_slide_enabled = false
+crouch_enabled = false
+advanced_abilities = SubResource("interior_abilities")

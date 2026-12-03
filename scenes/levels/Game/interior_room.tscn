@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/Game/interior_room.gd" id="room"]
+[ext_resource type="PackedScene" path="res://scenes/levels/Game/interior_player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="pause"]
+[ext_resource type="Shader" path="res://scenes/levels/Game/room_pixel_art.gdshader" id="pixels"]
+
+[sub_resource type="ShaderMaterial" id="pixel_grid"]
+resource_name = "Grade de pixel art"
+shader = ExtResource("pixels")
+shader_parameter/grid_width = 256
+
+[sub_resource type="RectangleShape2D" id="horizontal_limit"]
+size = Vector2(892, 64)
+
+[sub_resource type="RectangleShape2D" id="wall"]
+size = Vector2(28, 840)
+
+[node name="InteriorRoom" type="Node2D"]
+script = ExtResource("room")
+
+[node name="Moldura" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Fundo" type="ColorRect" parent="Moldura"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.045, 0.058, 0.055, 1)
+
+[node name="Cenario" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Fundo" type="Sprite2D" parent="Cenario"]
+texture_filter = 4
+material = SubResource("pixel_grid")
+scale = Vector2(0.5, 0.5)
+centered = false
+
+[node name="Colisoes" type="Node2D" parent="."]
+
+[node name="Limites" type="StaticBody2D" parent="Colisoes"]
+collision_mask = 0
+
+[node name="Piso" type="CollisionShape2D" parent="Colisoes/Limites"]
+position = Vector2(418, 448)
+shape = SubResource("horizontal_limit")
+
+[node name="ParedeEsquerda" type="CollisionShape2D" parent="Colisoes/Limites"]
+position = Vector2(-14, 80)
+shape = SubResource("wall")
+
+[node name="ParedeDireita" type="CollisionShape2D" parent="Colisoes/Limites"]
+position = Vector2(850, 80)
+shape = SubResource("wall")
+
+[node name="Teto" type="CollisionShape2D" parent="Colisoes/Limites"]
+position = Vector2(418, -18)
+shape = SubResource("horizontal_limit")
+
+[node name="Interacoes" type="Node2D" parent="."]
+
+[node name="Entradas" type="Node2D" parent="."]
+
+[node name="Inicio" type="Marker2D" parent="Entradas"]
+position = Vector2(350, 400)
+
+[node name="Player" parent="." node_paths=PackedStringArray("spawn_point") instance=ExtResource("player")]
+position = Vector2(350, 400)
+spawn_point = NodePath("../Entradas/Inicio")
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(418, 235.25)
+zoom = Vector2(1.53, 1.53)
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause")]

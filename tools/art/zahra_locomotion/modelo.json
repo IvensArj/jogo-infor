@@ -1,0 +1,173 @@
+{
+  "cell": 128,
+  "origin": [64, 119],
+  "head_box": [36, 15, 80, 48],
+  "eye_box": [69, 36, 74, 41],
+  "eye_sha256": "7e978a0e8e2b4c335c437d3089531edeb40f36ba9feab69e1a374d7977256339",
+  "clips": {
+    "idle": {
+      "frames": [
+        {"head": [0, 0], "support": {"base": [64, 118]}},
+        {"head": [0, 0], "support": {"base": [64, 118]}},
+        {"head": [0, -1], "support": {"base": [64, 118]}},
+        {"head": [0, 0], "support": {"base": [64, 118]}}
+      ]
+    },
+    "walk": {
+      "stride_pixels": 84,
+      "full_pose": true,
+      "upper_pose": {"animation": "idle", "frame": 1, "rows": 48},
+      "frames": [
+        {"head": [2, 2], "support": {"A": [78, 118], "B": [46, 118]}},
+        {"head": [2, 4], "support": {"A": [67, 118]}, "swing": {"B": [51, 102]}},
+        {"head": [2, 3], "support": {"A": [58, 118]}, "swing": {"B": [72, 100]}},
+        {"head": [3, 3], "support": {"A": [46, 118]}, "swing": {"B": [89, 109]}},
+        {"head": [3, 2], "support": {"A": [43, 118], "B": [83, 118]}},
+        {"head": [2, 4], "support": {"B": [72, 118]}, "swing": {"A": [50, 101]}},
+        {"head": [2, 2], "support": {"B": [62, 118]}, "swing": {"A": [54, 101]}},
+        {"head": [3, 2], "support": {"B": [49, 118]}, "swing": {"A": [85, 109]}}
+      ]
+    },
+    "run": {
+      "stride_pixels": 120,
+      "frames": [
+        {"head": [10, 6], "support": {"A": [88, 118]}},
+        {"head": [9, 8], "support": {"A": [63, 118]}},
+        {"head": [9, 4], "support": {"A": [45, 118]}},
+        {"head": [11, 4], "support": {}},
+        {"head": [10, 6], "support": {"B": [84, 118]}},
+        {"head": [9, 8], "support": {"B": [62, 118]}},
+        {"head": [9, 4], "support": {"B": [48, 118]}},
+        {"head": [11, 4], "support": {}}
+      ]
+    },
+    "crouch": {
+      "frames": [
+        {"head": [0, 0], "support": {"base": [64, 118]}},
+        {"head": [5, 8], "support": {"base": [64, 118]}},
+        {"head": [14, 20], "support": {"base": [64, 118]}},
+        {"head": [18, 37], "support": {"base": [64, 118]}}
+      ]
+    },
+    "crouch_walk": {
+      "stride_pixels": 42,
+      "full_pose": true,
+      "upper_pose": {"animation": "crouch", "frame": 4, "rows": 85},
+      "frames": [
+        {"head": [17, 36], "support": {"A": [82, 118], "B": [60, 118]}},
+        {"head": [17, 37], "support": {"A": [78, 118]}, "swing": {"B": [61, 111]}},
+        {"head": [17, 37], "support": {"A": [75, 118]}, "swing": {"B": [63, 108]}},
+        {"head": [17, 36], "support": {"A": [71, 118]}, "swing": {"B": [64, 105]}},
+        {"head": [17, 36], "support": {"A": [68, 118]}, "swing": {"B": [72, 109]}},
+        {"head": [17, 36], "support": {"A": [64, 118]}, "swing": {"B": [76, 110]}},
+        {"head": [17, 36], "support": {"B": [82, 118], "A": [60, 118]}},
+        {"head": [17, 37], "support": {"B": [78, 118]}, "swing": {"A": [60, 112]}},
+        {"head": [17, 37], "support": {"B": [75, 118]}, "swing": {"A": [62, 104]}},
+        {"head": [17, 36], "support": {"B": [71, 118]}, "swing": {"A": [64, 103]}},
+        {"head": [17, 36], "support": {"B": [68, 118]}, "swing": {"A": [71, 108]}},
+        {"head": [17, 36], "support": {"B": [64, 118]}, "swing": {"A": [74, 110]}}
+      ]
+    },
+    "grab": {
+      "frames": [
+        {"head": [7, -1], "support": {"base": [70, 118]}, "palm": [103, 57]},
+        {"head": [14, 1], "support": {"base": [76, 118]}, "palm": [103, 63]},
+        {"head": [14, 1], "support": {"base": [76, 118]}, "palm": [103, 63]}
+      ]
+    },
+    "push": {
+      "stride_pixels": 58,
+      "frames": [
+        {"head": [19, 20], "support": {"A": [88, 118]}, "palm": [103, 69]},
+        {"head": [19, 21], "support": {"A": [84, 118]}, "palm": [103, 70]},
+        {"head": [20, 21], "support": {"A": [62, 118]}, "palm": [103, 70]},
+        {"head": [19, 21], "support": {"B": [91, 118]}, "palm": [103, 70]},
+        {"head": [20, 21], "support": {"B": [69, 118]}, "palm": [103, 70]},
+        {"head": [20, 21], "support": {"B": [62, 118]}, "palm": [103, 70]}
+      ]
+    },
+    "pull": {
+      "stride_pixels": 56,
+      "motion_direction": -1,
+      "frames": [
+        {"head": [5, 3], "support": {"A": [67, 118]}, "palm": [103, 62]},
+        {"head": [4, 4], "support": {"A": [73, 118]}, "palm": [103, 62]},
+        {"head": [3, 5], "support": {"A": [85, 118]}, "palm": [103, 62]},
+        {"head": [2, 6], "support": {"B": [72, 118]}, "palm": [103, 62]},
+        {"head": [2, 6], "support": {"B": [76, 118]}, "palm": [103, 62]},
+        {"head": [2, 6], "support": {"B": [85, 118]}, "palm": [103, 62]}
+      ]
+    },
+    "wall_slide": {
+      "frames": [
+        {"head": [13, -1], "support": {}, "palm": [98, 46]},
+        {"head": [15, -2], "support": {}, "palm": [98, 44], "wall_foot": [98, 92]},
+        {"head": [14, -1], "support": {}, "palm": [98, 44], "wall_foot": [98, 92]},
+        {"head": [13, -4], "support": {}, "palm": [98, 42], "wall_foot": [98, 89]},
+        {"head": [12, -1], "support": {}, "palm": [98, 45], "wall_foot": [98, 92]}
+      ]
+    },
+    "wall_jump": {
+      "frames": [
+        {"head": [14, -1], "support": {}, "palm": [98, 44], "wall_foot": [98, 92]},
+        {"head": [8, 2], "support": {}, "kick_foot": [18, 83]},
+        {"head": [7, 0], "support": {}},
+        {"head": [6, -1], "support": {}}
+      ]
+    },
+    "jump": {
+      "frames": [
+        {"head": [6, 0], "support": {}},
+        {"head": [7, 2], "support": {}},
+        {"head": [7, 1], "support": {}}
+      ]
+    },
+    "apex": {
+      "full_pose": true,
+      "upper_pose": {"animation": "idle", "frame": 1, "rows": 48},
+      "frames": [
+        {"head": [6, 0], "support": {}},
+        {"head": [6, 0], "support": {}}
+      ]
+    },
+    "fall": {
+      "full_pose": true,
+      "upper_pose": {"animation": "idle", "frame": 1, "rows": 48},
+      "frames": [
+        {"head": [6, 0], "support": {}},
+        {"head": [6, 1], "support": {}},
+        {"head": [5, 3], "support": {}}
+      ]
+    },
+    "land": {
+      "full_pose": true,
+      "upper_pose": {"animation": "idle", "frame": 1, "rows": 48},
+      "frames": [
+        {"head": [5, 4], "support": {"base": [66, 118]}},
+        {"head": [5, 9], "support": {"base": [66, 118]}},
+        {"head": [4, 5], "support": {"base": [66, 118]}}
+      ]
+    },
+    "double_jump": {
+      "frames": [
+        {"head": [7, 6], "support": {}},
+        {"head": [7, -1], "support": {}},
+        {"head": [8, 0], "support": {}}
+      ]
+    },
+    "dash": {
+      "frames": [
+        {"head": [9, 8], "support": {}},
+        {"head": [14, 11], "support": {}},
+        {"head": [7, 6], "support": {}}
+      ]
+    },
+    "drop_through": {
+      "frames": [
+        {"head": [13, 35], "support": {}},
+        {"head": [11, 29], "support": {}},
+        {"head": [6, 16], "support": {}}
+      ]
+    }
+  }
+}

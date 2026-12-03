@@ -1,6 +1,8 @@
 class_name GrabController
 extends Node
 
+const INTERACTION_PROMPT := preload("res://ui/interaction_prompt/interaction_prompt.tscn")
+
 signal grab_changed(target: GrabbableBody2D)
 var target: GrabbableBody2D
 var _actor: CharacterBody2D
@@ -9,20 +11,16 @@ var _speed: float = 0.0
 var _needs_release: bool = false
 var _focused: bool = true
 var _blocked: bool = false
-var _prompt: Label
+var _prompt: InteractionPrompt
 var _candidate: GrabbableBody2D
 
 
 func _ready() -> void:
 	_actor = get_parent() as CharacterBody2D
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_prompt = Label.new()
+	_prompt = INTERACTION_PROMPT.instantiate()
 	_prompt.name = "GrabPrompt"
-	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt.add_theme_font_size_override("font_size", 15)
-	_prompt.add_theme_color_override("font_shadow_color", Color.BLACK)
-	_prompt.add_theme_constant_override("shadow_offset_x", 1)
-	_prompt.add_theme_constant_override("shadow_offset_y", 1)
+	_prompt.input_action = &"grab"
 	_actor.add_child.call_deferred(_prompt)
 
 
@@ -35,16 +33,23 @@ func _process(_delta: float) -> void:
 		_needs_release = false
 	# Consultas de espaço ficam no passo físico; a UI só apresenta o resultado.
 	var candidate := target if GameplayContext.is_live(target) else _candidate
-	if not GameplayContext.is_live(candidate):
-		candidate = null
-	_prompt.visible = candidate != null
-	if candidate != null:
-		var glyph := InputGlyphResolver.resolve(&"grab", InputDeviceManager.current_device, InputDeviceManager.get_controller_layout())
-		var hint := "Segure Agarrar" if InputDeviceManager.current_device == "mobile" else "Segure %s para agarrar" % glyph.get("text", "F")
-		if target == null and _needs_release:
-			hint = "Solte para agarrar novamente"
-		_prompt.text = "Caminho bloqueado" if _blocked else ("Solte para largar" if target != null else hint)
-		_prompt.position = Vector2(-_prompt.get_minimum_size().x * 0.5, -80)
+	if not _prompt.is_node_ready() or not GameplayContext.is_live(candidate):
+		_prompt.hide()
+		return
+
+	var hint := "Segure para agarrar"
+	var with_binding := false
+	if _blocked:
+		hint = "Caminho bloqueado"
+	elif target != null:
+		hint = "Solte para largar"
+	elif _needs_release:
+		hint = "Solte para agarrar novamente"
+	elif InputDeviceManager.current_device == "mobile":
+		hint = "Segure Agarrar"
+	else:
+		with_binding = true
+	_prompt.show_hint(hint, _actor.global_position, with_binding)
 
 
 func find_candidate() -> GrabbableBody2D:

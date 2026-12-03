@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/transitions/scene_transition.gd" id="transition"]
+
+[node name="SceneTransition" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("transition")
+
+[node name="Curtain" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AudioCue" format=3]
+
+[ext_resource type="Script" path="res://systems/audio/audio_cue.gd" id="cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/zahra/suaves/passo_1.wav" id="clip_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/zahra/suaves/passo_2.wav" id="clip_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/zahra/suaves/passo_3.wav" id="clip_3"]
+
+[resource]
+resource_name = "Passos"
+script = ExtResource("cue")
+streams = Array[AudioStream]([ExtResource("clip_1"), ExtResource("clip_2"), ExtResource("clip_3")])
+volume_db = -25.0
+pitch_min = 0.97
+pitch_max = 1.03
+max_instances = 1
